@@ -2,6 +2,9 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProp
 import { createPortal } from "react-dom";
 import "./App.css";
 import { contentByLanguage, type BestiarySection, type GameContent, type Language, type Persona, type RuleCard, type SynergyTone, type View } from "./data/content";
+import CombatImpactLayer, { type CombatImpact } from "./components/CombatImpactLayer";
+import DiceRollOverlay, { type DiceRollResult } from "./components/DiceRollOverlay";
+import RangeChoiceDialog from "./components/RangeChoiceDialog";
 import hitSoundUrl from "./audio/hit.mp3";
 import popSoundUrl from "./audio/pop.mp3";
 import backgroundMusic from "./music/veritas.mp3";
@@ -314,8 +317,19 @@ type SelectedTeam = [string | null, string | null];
 type SelectedTeams = [SelectedTeam, SelectedTeam];
 type BattlePersona = { id: string; currentHp: number; maxHp: number; damageTrailHp: number; hitFlash: number; inert: boolean };
 type BattleTeams = [BattlePersona[], BattlePersona[]];
-type PendingPlayAction = { kind: "damage"; sourcePlayer: PlayerIndex; sourcePersonaId: string } | { kind: "bind-tenacity"; player: PlayerIndex } | null;
+type BattleObjectId = "tenacity" | "lucky-token" | "reinforced-flask";
+type BattleObjectSlots = [BattleObjectId | null, BattleObjectId | null, BattleObjectId | null];
+type BattleObjects = [BattleObjectSlots, BattleObjectSlots];
+type PendingPlayAction =
+	| { kind: "damage"; sourcePlayer: PlayerIndex; sourcePersonaId: string }
+	| { kind: "bind-tenacity"; player: PlayerIndex }
+	| { kind: "destroy-object"; sourcePlayer: PlayerIndex; targetPlayer: PlayerIndex }
+	| { kind: "jesus-six"; sourcePlayer: PlayerIndex; sourcePersonaId: string; damage: number }
+	| null;
 type PendingUltimate = { player: PlayerIndex; sourcePersonaId: string; personaName: string } | null;
+type JesusPassiveChoice = { player: PlayerIndex; sourcePersonaId: string } | null;
+type JesusRoll = { player: PlayerIndex; sourcePersonaId: string; bonusDamage: number; ultimateActive: boolean; result: DiceRollResult | null } | null;
+type JesusUltimateState = { protectedTurnsRemaining: number; immuneThisTurn: boolean; pendingStart: boolean };
 type TargetingDrag = {
 	pointerId: number;
 	sourcePlayer: PlayerIndex;
@@ -378,6 +392,23 @@ function getAbilityCost(persona: Persona, kind: "ability1" | "ability2" | "ultim
 	return cost.match(/\d+(?:[.,]\d+)?/)?.[0] ?? "?";
 }
 
+function getAbilityName(persona: Persona, kind: "ability1" | "ability2" | "ultimate", fallback: string) {
+	return persona.abilities.find((ability) => ability.kind === kind)?.name ?? fallback;
+}
+
+function createBattleObjects(): BattleObjects {
+	return [
+		["tenacity", "lucky-token", "reinforced-flask"],
+		["tenacity", "lucky-token", "reinforced-flask"],
+	];
+}
+
+function getBattleObjectDetails(content: GameContent, objectId: BattleObjectId) {
+	if (objectId === "tenacity") return { name: content.bestiary.object.name, description: content.bestiary.object.description };
+	if (objectId === "lucky-token") return { name: content.playtest.placeholderObjectOne, description: content.playtest.placeholderObjectOneDescription };
+	return { name: content.playtest.placeholderObjectTwo, description: content.playtest.placeholderObjectTwoDescription };
+}
+
 function findSynergy(content: GameContent, personaIds: string[]) {
 	if (personaIds.length !== 2) return null;
 	const selectedNames = personaIds.map((personaId) => content.personas.find((persona) => persona.id === personaId)?.name).filter(Boolean) as string[];
@@ -411,6 +442,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const [targetingDrag, setTargetingDrag] = useState<TargetingDrag | null>(null);
 	const [hoveredBattleTarget, setHoveredBattleTarget] = useState<{ player: PlayerIndex; personaId: string } | null>(null);
 	const [pendingUltimate, setPendingUltimate] = useState<PendingUltimate>(null);
+	const [jesusPassiveChoice, setJesusPassiveChoice] = useState<JesusPassiveChoice>(null);
+	const [jesusRoll, setJesusRoll] = useState<JesusRoll>(null);
+	const [diceRollOpen, setDiceRollOpen] = useState(false);
+	const [battleObjects, setBattleObjects] = useState<BattleObjects>(() => createBattleObjects());
+	const [combatImpacts, setCombatImpacts] = useState<CombatImpact[]>([]);
 	const [tweakOrbs, setTweakOrbs] = useState<TweakOrb[]>([]);
 	const [tweakGainPlayer, setTweakGainPlayer] = useState<PlayerIndex | null>(null);
 	const [fullArtAvailability, setFullArtAvailability] = useState<Record<string, boolean>>({});
@@ -432,6 +468,9 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const popScheduledSourcesRef = useRef<AudioBufferSourceNode[]>([]);
 	const targetingDragRef = useRef<TargetingDrag | null>(null);
 	const suppressTargetClickRef = useRef(false);
+	const combatImpactSequenceRef = useRef(0);
+	const combatImpactTimersRef = useRef<number[]>([]);
+	const jesusUltimateRef = useRef<Record<string, JesusUltimateState>>({});
 	const selectedPersona = selectedPersonaId ? (content.personas.find((persona) => persona.id === selectedPersonaId) ?? null) : null;
 	const playerLabels: [string, string] = [content.playtest.playerOne, content.playtest.playerTwo];
 
@@ -644,6 +683,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		() => () => {
 			Object.values(damageTrailTimers.current).forEach((timer) => window.clearTimeout(timer));
 			Object.values(hitFlashTimers.current).forEach((timer) => window.clearTimeout(timer));
+			combatImpactTimersRef.current.forEach((timer) => window.clearTimeout(timer));
 			if (tweakOrbTimerRef.current !== null) window.clearTimeout(tweakOrbTimerRef.current);
 		},
 		[],
@@ -704,7 +744,13 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setSelectedReactionSlot(null);
 		setPendingAction(null);
 		setTenacityBindings([null, null]);
+		setBattleObjects(createBattleObjects());
 		setPendingUltimate(null);
+		setJesusPassiveChoice(null);
+		setJesusRoll(null);
+		setDiceRollOpen(false);
+		setCombatImpacts([]);
+		jesusUltimateRef.current = {};
 		setPersonaPicker(null);
 		targetingDragRef.current = null;
 		setTargetingDrag(null);
@@ -745,39 +791,144 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		}, 190);
 	};
 
-	const damagePersona = (player: PlayerIndex, personaId: string, damage: number) => {
+	const showCombatImpact = (player: PlayerIndex, personaId: string, value: number, kind: CombatImpact["kind"], label?: string) => {
+		const target = document.querySelector<HTMLElement>(`[data-battle-player="${player}"][data-battle-persona="${personaId}"]`);
+		if (!target) return;
+		const bounds = target.getBoundingClientRect();
+		const id = ++combatImpactSequenceRef.current;
+		setCombatImpacts((current) => [...current, { id, x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2, value, kind, label }]);
+		const timer = window.setTimeout(() => {
+			setCombatImpacts((current) => current.filter((impact) => impact.id !== id));
+			combatImpactTimersRef.current = combatImpactTimersRef.current.filter((entry) => entry !== timer);
+		}, 980);
+		combatImpactTimersRef.current.push(timer);
+	};
+
+	const damagePersona = (player: PlayerIndex, personaId: string, damage: number, options: { bypassImmunity?: boolean } = {}) => {
+		const ultimateState = jesusUltimateRef.current[`${player}:${personaId}`];
+		const immune = !options.bypassImmunity && personaId === "jesus" && Boolean(ultimateState?.immuneThisTurn);
+		const appliedDamage = immune ? 0 : Math.max(0, damage);
 		playHitSound();
+		showCombatImpact(player, personaId, appliedDamage, immune ? "immune" : "damage", immune ? content.playtest.immune : undefined);
+		if (immune) return 0;
 		setBattleTeams((current) => {
 			if (!current) return current;
 			const next = current.map((team) => team.map((persona) => ({ ...persona }))) as BattleTeams;
 			const target = next[player].find((persona) => persona.id === personaId);
 			if (target) {
 				target.damageTrailHp = Math.max(target.damageTrailHp, target.currentHp);
-				target.currentHp = Math.max(0, target.currentHp - damage);
+				target.currentHp = Math.max(0, target.currentHp - appliedDamage);
 				target.hitFlash += 1;
 			}
 			return next;
 		});
 		queueDamageTrail(player, personaId);
 		queueHitFlash(player, personaId);
+		return appliedDamage;
 	};
 
 	const damageTeam = (player: PlayerIndex, damage: number) => {
-		playHitSound();
-		setBattleTeams((current) => {
-			if (!current) return current;
-			const next = current.map((team) => team.map((persona) => ({ ...persona }))) as BattleTeams;
-			next[player].forEach((persona) => {
-				persona.damageTrailHp = Math.max(persona.damageTrailHp, persona.currentHp);
-				persona.currentHp = Math.max(0, persona.currentHp - damage);
-				persona.hitFlash += 1;
-			});
+		battleTeams?.[player].forEach((persona) => damagePersona(player, persona.id, damage));
+	};
+
+	const spendTweak = (player: PlayerIndex, amount: number) => {
+		if (tweakPools[player] < amount) return false;
+		setTweakPools((current) => {
+			const next: [number, number] = [...current];
+			next[player] -= amount;
 			return next;
 		});
-		battleTeams?.[player].forEach((persona) => {
-			queueDamageTrail(player, persona.id);
-			queueHitFlash(player, persona.id);
+		return true;
+	};
+
+	const getJesusRolledTarget = (roll: number, player: PlayerIndex, sourcePersonaId: string) => {
+		if (!battleTeams) return null;
+		if (roll <= 2) {
+			const ally = battleTeams[player].find((persona) => persona.id !== sourcePersonaId) ?? null;
+			return ally ? { player, persona: ally } : null;
+		}
+		const opponent: PlayerIndex = player === 0 ? 1 : 0;
+		const targetIndex = roll <= 4 ? 0 : 1;
+		const target = battleTeams[opponent][targetIndex] ?? null;
+		return target ? { player: opponent, persona: target } : null;
+	};
+
+	const calculateJesusRollDamage = (rollState: NonNullable<JesusRoll>, roll: number) => {
+		const intendedDamage = (rollState.ultimateActive && roll === 6 ? 70 : 35) + rollState.bonusDamage;
+		if (rollState.ultimateActive && roll === 6) {
+			const opponent: PlayerIndex = rollState.player === 0 ? 1 : 0;
+			return battleTeams?.[opponent].some((persona) => persona.currentHp > 0) ? intendedDamage : 0;
+		}
+		const target = getJesusRolledTarget(roll, rollState.player, rollState.sourcePersonaId);
+		return target?.persona.currentHp && target.persona.currentHp > 0 ? intendedDamage : 0;
+	};
+
+	const launchJesusRoll = (player: PlayerIndex, sourcePersonaId: string, bonusDamage: number) => {
+		if (!spendTweak(player, 3)) return;
+		if (bonusDamage > 0) damagePersona(player, sourcePersonaId, bonusDamage, { bypassImmunity: true });
+		setJesusPassiveChoice(null);
+		setJesusRoll({ player, sourcePersonaId, bonusDamage, ultimateActive: Boolean(jesusUltimateRef.current[`${player}:${sourcePersonaId}`]), result: null });
+	};
+
+	const requestJesusAbilityOne = (player: PlayerIndex, source: BattlePersona) => {
+		if (tweakPools[player] < 3) return;
+		setPendingAction(null);
+		setOpenPlayerPanel(null);
+		if (source.currentHp < source.maxHp / 2) setJesusPassiveChoice({ player, sourcePersonaId: source.id });
+		else launchJesusRoll(player, source.id, 0);
+	};
+
+	const resolveJesusRoll = (rollState: NonNullable<JesusRoll>) => {
+		const roll = rollState.result?.rolls[0];
+		if (!roll) return;
+		const intendedDamage = (rollState.ultimateActive && roll === 6 ? 70 : 35) + rollState.bonusDamage;
+		if (rollState.ultimateActive && roll === 6) {
+			const opponent: PlayerIndex = rollState.player === 0 ? 1 : 0;
+			const livingTargets = battleTeams?.[opponent].filter((persona) => persona.currentHp > 0) ?? [];
+			if (livingTargets.length > 0) {
+				setPendingAction({ kind: "jesus-six", sourcePlayer: rollState.player, sourcePersonaId: rollState.sourcePersonaId, damage: intendedDamage });
+				return;
+			}
+			const missedTarget = battleTeams?.[opponent][1];
+			if (missedTarget) showCombatImpact(opponent, missedTarget.id, intendedDamage, "miss", content.playtest.miss);
+			return;
+		}
+
+		const target = getJesusRolledTarget(roll, rollState.player, rollState.sourcePersonaId);
+		if (!target) return;
+		if (target.persona.currentHp <= 0) {
+			showCombatImpact(target.player, target.persona.id, intendedDamage, "miss", content.playtest.miss);
+			return;
+		}
+		damagePersona(target.player, target.persona.id, intendedDamage);
+	};
+
+	const requestJesusAbilityTwo = (player: PlayerIndex, source: BattlePersona) => {
+		if (!spendTweak(player, 8)) return;
+		const opponent: PlayerIndex = player === 0 ? 1 : 0;
+		damagePersona(player, source.id, 20, { bypassImmunity: true });
+		setPendingAction({ kind: "destroy-object", sourcePlayer: player, targetPlayer: opponent });
+		setOpenPlayerPanel({ player: opponent, kind: "objects" });
+	};
+
+	const destroyBattleObject = (player: PlayerIndex, slot: number) => {
+		if (pendingAction?.kind !== "destroy-object" || pendingAction.targetPlayer !== player) return;
+		const objectId = battleObjects[player][slot];
+		if (!objectId) return;
+		setBattleObjects((current) => {
+			const next = current.map((slots) => [...slots]) as BattleObjects;
+			next[player][slot] = null;
+			return next;
 		});
+		if (objectId === "tenacity") {
+			setTenacityBindings((current) => {
+				const next: [string | null, string | null] = [...current];
+				next[player] = null;
+				return next;
+			});
+		}
+		setPendingAction(null);
+		setOpenPlayerPanel(null);
 	};
 
 	const beginTargetingDrag = (event: ReactPointerEvent<HTMLButtonElement>, sourcePlayer: PlayerIndex, sourcePersonaId: string) => {
@@ -873,6 +1024,15 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			setPendingAction(null);
 			return;
 		}
+		if (pendingAction?.kind === "jesus-six") {
+			if (player === pendingAction.sourcePlayer) return;
+			const target = battleTeams?.[player].find((persona) => persona.id === personaId);
+			if (!target || target.currentHp <= 0) return;
+			damagePersona(player, personaId, pendingAction.damage);
+			setHoveredBattleTarget(null);
+			setPendingAction(null);
+			return;
+		}
 		setSelectedPersonaId(personaId);
 	};
 
@@ -884,7 +1044,14 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 	const confirmUltimate = () => {
 		if (!pendingUltimate) return;
-		damageTeam(pendingUltimate.player === 0 ? 1 : 0, 40);
+		const isJesus = pendingUltimate.sourcePersonaId === "jesus";
+		if (isJesus) {
+			jesusUltimateRef.current[`${pendingUltimate.player}:${pendingUltimate.sourcePersonaId}`] = {
+				protectedTurnsRemaining: 5,
+				immuneThisTurn: false,
+				pendingStart: true,
+			};
+		} else damageTeam(pendingUltimate.player === 0 ? 1 : 0, 40);
 		setBattleTeams((current) => {
 			if (!current) return current;
 			const next = current.map((team) => team.map((entry) => ({ ...entry }))) as BattleTeams;
@@ -893,6 +1060,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			return next;
 		});
 		setPendingUltimate(null);
+		setDiceRollOpen(false);
 	};
 
 	const resetBattle = () => {
@@ -912,6 +1080,13 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setOpenPlayerPanel(null);
 		setSelectedReactionSlot(null);
 		setPendingAction(null);
+		setJesusPassiveChoice(null);
+		setJesusRoll(null);
+		setBattleObjects(createBattleObjects());
+		setCombatImpacts([]);
+		combatImpactTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+		combatImpactTimersRef.current = [];
+		jesusUltimateRef.current = {};
 		setSettingsMenuOpen(false);
 		setPendingUltimate(null);
 		targetingDragRef.current = null;
@@ -977,6 +1152,14 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setPendingAction(null);
 		setOpenPlayerPanel(null);
 		setPendingUltimate(null);
+		Object.entries(jesusUltimateRef.current).forEach(([key, state]) => {
+			if (state.pendingStart) {
+				jesusUltimateRef.current[key] = { ...state, pendingStart: false, immuneThisTurn: Math.random() < 0.5 };
+				return;
+			}
+			if (state.protectedTurnsRemaining <= 1) delete jesusUltimateRef.current[key];
+			else jesusUltimateRef.current[key] = { ...state, protectedTurnsRemaining: state.protectedTurnsRemaining - 1, immuneThisTurn: Math.random() < 0.5 };
+		});
 		targetingDragRef.current = null;
 		setTargetingDrag(null);
 		setActivePlayer(nextPlayer);
@@ -1123,7 +1306,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 							<span>
 								{pendingAction.kind === "damage"
 									? replaceTokens(content.playtest.targetPrompt, { name: content.personas.find((persona) => persona.id === pendingAction.sourcePersonaId)?.name ?? "" })
-									: replaceTokens(content.playtest.bindPrompt, { player: playerLabels[pendingAction.player] })}
+									: pendingAction.kind === "bind-tenacity"
+										? replaceTokens(content.playtest.bindPrompt, { player: playerLabels[pendingAction.player] })
+										: pendingAction.kind === "destroy-object"
+											? replaceTokens(content.playtest.jesusDestroyPrompt, { player: playerLabels[pendingAction.targetPlayer] })
+											: replaceTokens(content.playtest.jesusChooseTarget, { name: content.personas.find((persona) => persona.id === pendingAction.sourcePersonaId)?.name ?? "" })}
 							</span>
 							<button type="button" onClick={() => setPendingAction(null)}>
 								{content.playtest.cancel}
@@ -1194,27 +1381,33 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 										<div className={`battle-card-drawer battle-object-drawer${openPlayerPanel?.player === player && openPlayerPanel.kind === "objects" ? " is-open" : ""}`} id={`object-rack-${player}`}>
 											<strong className="battle-drawer-title">{content.playtest.objects}</strong>
 											<div className="battle-object-row">
-												<button
-													className={`battle-object-slot has-object${tenacityBindings[player] ? " is-bound" : ""}`}
-													type="button"
-													onClick={() => {
-														setPendingAction({ kind: "bind-tenacity", player });
-														setOpenPlayerPanel(null);
-													}}
-													title={content.bestiary.object.description}
-												>
-													<svg viewBox="0 0 24 24" aria-hidden="true">
-														<path d="M12 2 20 5v6c0 5.1-3.2 8.8-8 11-4.8-2.2-8-5.9-8-11V5l8-3Z" />
-														<path d="m8.7 12 2.1 2.1 4.7-5" />
-													</svg>
-													<strong>{content.bestiary.object.name}</strong>
-													<small>{tenacityBindings[player] ? replaceTokens(content.playtest.boundTo, { name: content.personas.find((persona) => persona.id === tenacityBindings[player])?.name ?? "" }) : content.bestiary.object.description}</small>
-												</button>
-												{[1, 2].map((slot) => (
-													<div className="battle-object-slot" title={content.playtest.emptyObject} key={slot}>
-														<span>{slot + 1}</span>
-													</div>
-												))}
+												{battleObjects[player].map((objectId, slot) => {
+													if (!objectId) return <div className="battle-object-slot" title={content.playtest.emptyObject} key={slot}><span>{slot + 1}</span></div>;
+													const details = getBattleObjectDetails(content, objectId);
+													const isDestroyTarget = pendingAction?.kind === "destroy-object" && pendingAction.targetPlayer === player;
+													return (
+														<button
+															className={`battle-object-slot has-object${objectId === "tenacity" && tenacityBindings[player] ? " is-bound" : ""}${isDestroyTarget ? " is-destroy-target" : ""}`}
+															type="button"
+															onClick={() => {
+																if (isDestroyTarget) destroyBattleObject(player, slot);
+																else if (objectId === "tenacity") {
+																	setPendingAction({ kind: "bind-tenacity", player });
+																	setOpenPlayerPanel(null);
+																}
+															}}
+															title={details.description}
+															key={objectId}
+														>
+															<svg viewBox="0 0 24 24" aria-hidden="true">
+																<path d="M12 2 20 5v6c0 5.1-3.2 8.8-8 11-4.8-2.2-8-5.9-8-11V5l8-3Z" />
+																<path d="m8.7 12 2.1 2.1 4.7-5" />
+															</svg>
+															<strong>{details.name}</strong>
+															<small>{objectId === "tenacity" && tenacityBindings[player] ? replaceTokens(content.playtest.boundTo, { name: content.personas.find((persona) => persona.id === tenacityBindings[player])?.name ?? "" }) : details.description}</small>
+														</button>
+													);
+												})}
 											</div>
 										</div>
 									</header>
@@ -1223,11 +1416,17 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 											{battleTeams?.[player].map((battlePersona) => {
 												const persona = content.personas.find((entry) => entry.id === battlePersona.id);
 												if (!persona) return null;
+											const isJesus = persona.id === "jesus";
+											const abilityOneCost = Number(getAbilityCost(persona, "ability1")) || 0;
+											const abilityTwoCost = Number(getAbilityCost(persona, "ability2")) || 0;
+											const abilityOneName = getAbilityName(persona, "ability1", content.playtest.abilityOne);
+											const abilityTwoName = getAbilityName(persona, "ability2", content.playtest.abilityTwo);
+											const ultimateName = getAbilityName(persona, "ultimate", content.playtest.ultimate);
 												const usesFullArt = Boolean(fullArtChoices[persona.id] && fullArtAvailability[persona.id]);
 												const isDefeated = battlePersona.currentHp <= 0;
 												const canAct = activePlayer === player && !battlePersona.inert && !isDefeated;
 												const canReceiveTargetDrag = targetingDrag !== null && targetingDrag.sourcePlayer !== player;
-												const canReceivePending = canReceiveTargetDrag || (pendingAction?.kind === "damage" && pendingAction.sourcePlayer !== player) || (pendingAction?.kind === "bind-tenacity" && pendingAction.player === player);
+											const canReceivePending = canReceiveTargetDrag || (pendingAction?.kind === "damage" && pendingAction.sourcePlayer !== player) || (pendingAction?.kind === "bind-tenacity" && pendingAction.player === player) || (pendingAction?.kind === "jesus-six" && pendingAction.sourcePlayer !== player && !isDefeated);
 												const isAimHovered = targetingDrag?.hoveredTarget?.player === player && targetingDrag.hoveredTarget.personaId === battlePersona.id;
 												const isPointerHovered = canReceivePending && hoveredBattleTarget?.player === player && hoveredBattleTarget.personaId === battlePersona.id;
 												return (
@@ -1269,29 +1468,33 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 																<button
 																	className={`is-targeted${targetingDrag?.sourcePlayer === player && targetingDrag.sourcePersonaId === battlePersona.id ? " is-dragging" : ""}`}
 																	type="button"
-																	disabled={!canAct}
-																	title={content.playtest.abilityOneHint}
-																	onPointerDown={(event) => beginTargetingDrag(event, player, battlePersona.id)}
+															disabled={!canAct || (isJesus && tweakPools[player] < abilityOneCost)}
+															title={isJesus ? (tweakPools[player] < abilityOneCost ? content.playtest.notEnoughTweak : content.playtest.jesusAbilityOneHint) : content.playtest.abilityOneHint}
+															onPointerDown={isJesus ? undefined : (event) => beginTargetingDrag(event, player, battlePersona.id)}
 																	onClick={() => {
 																		if (suppressTargetClickRef.current) return;
+																if (isJesus) {
+																	requestJesusAbilityOne(player, battlePersona);
+																	return;
+																}
 																		setHoveredBattleTarget(null);
 																		setPendingAction({ kind: "damage", sourcePlayer: player, sourcePersonaId: battlePersona.id });
 																	}}
 																>
 																	<span className="battle-ability-copy">
-																		<strong>{content.playtest.abilityOne}</strong>
+																<strong>{isJesus ? abilityOneName : content.playtest.abilityOne}</strong>
 																	</span>
 																	<b className="battle-ability-cost">{getAbilityCost(persona, "ability1")}</b>
 																</button>
-																<button className="is-area" type="button" disabled={!canAct} title={content.playtest.abilityTwoHint} onClick={() => damageTeam(opposingPlayer, 15)}>
+														<button className="is-area" type="button" disabled={!canAct || (isJesus && tweakPools[player] < abilityTwoCost)} title={isJesus ? (tweakPools[player] < abilityTwoCost ? content.playtest.notEnoughTweak : content.playtest.jesusAbilityTwoHint) : content.playtest.abilityTwoHint} onClick={() => (isJesus ? requestJesusAbilityTwo(player, battlePersona) : damageTeam(opposingPlayer, 15))}>
 																	<span className="battle-ability-copy">
-																		<strong>{content.playtest.abilityTwo}</strong>
+																<strong>{isJesus ? abilityTwoName : content.playtest.abilityTwo}</strong>
 																	</span>
 																	<b className="battle-ability-cost">{getAbilityCost(persona, "ability2")}</b>
 																</button>
-																<button className="is-ultimate" type="button" disabled={!canAct} title={content.playtest.ultimateHint} onClick={() => requestUltimate(player, battlePersona, persona)}>
+														<button className="is-ultimate" type="button" disabled={!canAct} title={isJesus ? content.playtest.jesusUltimateHint : content.playtest.ultimateHint} onClick={() => requestUltimate(player, battlePersona, persona)}>
 																	<span className="battle-ability-copy">
-																		<strong>{content.playtest.ultimate}</strong>
+																<strong>{isJesus ? ultimateName : content.playtest.ultimate}</strong>
 																	</span>
 																	<b className="battle-ability-cost">{getAbilityCost(persona, "ultimate")}</b>
 																</button>
@@ -1316,7 +1519,20 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 											>
 											Menu
 											</button>
-										<strong className="battle-versus" aria-hidden="true">VS</strong>
+										<div className="battle-midline-center">
+											<strong className="battle-versus" aria-hidden="true">VS</strong>
+											<button className="battle-dice-launch" type="button" title={content.playtest.diceRoller} aria-label={content.playtest.diceRoller} onClick={() => setDiceRollOpen(true)}>
+												<svg viewBox="0 0 24 24" aria-hidden="true">
+													<rect x="3" y="3" width="18" height="18" rx="3" />
+													<circle cx="8" cy="8" r="1" />
+													<circle cx="16" cy="8" r="1" />
+													<circle cx="12" cy="12" r="1" />
+													<circle cx="8" cy="16" r="1" />
+													<circle cx="16" cy="16" r="1" />
+												</svg>
+												<span>{content.playtest.diceRoller}</span>
+											</button>
+										</div>
 											<button className="end-turn-button" type="button" onClick={endTurn}>
 												{content.playtest.endTurn}
 											</button>
@@ -1331,6 +1547,68 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 			{targetingDrag && <TargetingTrail drag={targetingDrag} />}
 			{tweakOrbs.length > 0 && <TweakOrbLayer orbs={tweakOrbs} />}
+			{combatImpacts.length > 0 && <CombatImpactLayer impacts={combatImpacts} />}
+			{jesusPassiveChoice && (
+				<RangeChoiceDialog
+					title={content.playtest.jesusPassiveTitle}
+					description={content.playtest.jesusPassiveDescription}
+					valueLabel={content.playtest.jesusPassiveValue}
+					unit={content.playtest.jesusPassiveUnit}
+					confirmLabel={content.playtest.jesusPassiveConfirm}
+					cancelLabel={content.playtest.cancel}
+					min={0}
+					max={30}
+					onCancel={() => setJesusPassiveChoice(null)}
+					onConfirm={(value) => launchJesusRoll(jesusPassiveChoice.player, jesusPassiveChoice.sourcePersonaId, value)}
+				/>
+			)}
+			{jesusRoll && (
+				<DiceRollOverlay
+					initialCount={1}
+					maxDice={1}
+					allowCountChange={false}
+					singleRoll
+					requireResult
+					calculateDamage={(rolls) => calculateJesusRollDamage(jesusRoll, rolls[0] ?? 1)}
+					labels={{
+						title: getAbilityName(content.personas.find((persona) => persona.id === "jesus")!, "ability1", content.playtest.abilityOne),
+						description: content.playtest.jesusRollDescription,
+						diceCount: content.playtest.diceCount,
+						decreaseDice: content.playtest.decreaseDice,
+						increaseDice: content.playtest.increaseDice,
+						rollDice: content.playtest.rollDice,
+						rolling: content.playtest.rollingDice,
+						rollAgain: content.playtest.rollAgain,
+						total: content.playtest.diceTotal,
+						damage: content.playtest.damageDealt,
+						close: content.ui.close,
+					}}
+					onComplete={(result) => setJesusRoll((current) => (current ? { ...current, result } : current))}
+					onClose={() => {
+						const completedRoll = jesusRoll;
+						setJesusRoll(null);
+						if (completedRoll.result) resolveJesusRoll(completedRoll);
+					}}
+				/>
+			)}
+			{diceRollOpen && (
+				<DiceRollOverlay
+					labels={{
+						title: content.playtest.diceRoller,
+						description: content.playtest.diceRollerDescription,
+						diceCount: content.playtest.diceCount,
+						decreaseDice: content.playtest.decreaseDice,
+						increaseDice: content.playtest.increaseDice,
+						rollDice: content.playtest.rollDice,
+						rolling: content.playtest.rollingDice,
+						rollAgain: content.playtest.rollAgain,
+						total: content.playtest.diceTotal,
+						damage: content.playtest.damageDealt,
+						close: content.playtest.closeDiceRoller,
+					}}
+					onClose={() => setDiceRollOpen(false)}
+				/>
+			)}
 
 			{personaPicker &&
 				createPortal(
@@ -1396,7 +1674,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 						<section className="battle-ultimate-panel" role="dialog" aria-modal="true" aria-labelledby="battle-ultimate-title" aria-describedby="battle-ultimate-description">
 							<span className="battle-ultimate-kicker">{content.playtest.ultimate}</span>
 							<h2 id="battle-ultimate-title">{pendingUltimate.personaName}</h2>
-							<p id="battle-ultimate-description">{replaceTokens(content.playtest.confirmUltimate, { name: pendingUltimate.personaName })}</p>
+							<p id="battle-ultimate-description">{replaceTokens(pendingUltimate.sourcePersonaId === "jesus" ? content.playtest.confirmJesusUltimate : content.playtest.confirmUltimate, { name: pendingUltimate.personaName })}</p>
 							<div className="battle-ultimate-actions">
 								<button type="button" autoFocus onClick={() => setPendingUltimate(null)}>
 									{content.playtest.cancel}
