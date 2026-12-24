@@ -1379,6 +1379,13 @@
 	text-transform: uppercase;
 }
 
+.turn-tweak {
+	color: var(--gold);
+	font-size: clamp(0.58rem, 1.9vw, 0.75rem);
+	font-weight: 700;
+	white-space: nowrap;
+}
+
 .battle-tweak-counter strong {
 	color: var(--gold);
 	font-size: 1rem;
@@ -1479,16 +1486,23 @@
 .battle-drawer-slots {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(6rem, 10rem));
+	grid-template-rows: minmax(0, 1fr);
 	align-items: center;
 	justify-content: center;
 	gap: clamp(1.5rem, 4vw, 4rem);
 	min-height: 0;
 }
 
+.battle-reaction-rack .battle-drawer-slots.has-third-slot {
+	grid-template-columns: repeat(3, minmax(0, 10rem));
+	gap: clamp(0.35rem, 1vw, 1rem);
+}
+
 .battle-reaction-slot {
 	display: grid;
 	width: 100%;
 	height: auto;
+	max-height: 100%;
 	min-height: 0;
 	aspect-ratio: 3 / 4;
 	border: 2px solid rgba(223, 82, 104, 0.68);
@@ -1737,6 +1751,11 @@
 	font-size: 0.34rem;
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
+}
+
+.battle-persona .poison-status {
+	color: #c2f39c;
+	background: #194120;
 }
 
 .battle-burn-status {
@@ -2237,6 +2256,7 @@ button.battle-object-slot:hover {
 }
 
 .battle-settings-toggle,
+.battle-surrender,
 .battle-return {
 	grid-area: 1 / 1;
 	display: flex;
@@ -2265,6 +2285,14 @@ button.battle-object-slot:hover {
 	display: none;
 }
 
+.battle-surrender {
+	grid-area: 1 / 3;
+	justify-self: end;
+	height: 2.2rem;
+	min-width: 0;
+}
+
+.battle-surrender:is(:hover, :focus-visible):not(:disabled),
 .battle-return:hover,
 .battle-settings-toggle:hover,
 .battle-settings-toggle.is-open {
@@ -2290,49 +2318,33 @@ button.battle-object-slot:hover {
 	gap: 0.75rem;
 }
 
-.battle-dice-launch {
-	display: none;
-	min-height: 3rem;
-	padding: 0.45rem 0.7rem;
-	align-items: center;
-	gap: 0.45rem;
-	color: var(--gold);
-	background: rgba(224, 186, 125, 0.08);
-	box-shadow: inset 0 0 0 1px rgba(224, 186, 125, 0.24);
-	font-size: 0.58rem;
-	font-weight: 800;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	cursor: pointer;
-	transition:
-		color 160ms ease,
-		background-color 160ms ease,
-		transform 160ms ease;
-}
-
-.battle-dice-launch svg {
-	width: 1.25rem;
-	height: 1.25rem;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.4;
-}
-
-.battle-dice-launch svg circle {
-	fill: currentColor;
-	stroke: none;
-}
-
-.battle-dice-launch:hover,
-.battle-dice-launch:focus-visible {
-	color: var(--wine-950);
-	background: var(--gold);
-	transform: translateY(-0.08rem);
-}
-
 .battle-midline .end-turn-button {
 	grid-area: 1 / 3;
 	justify-self: end;
+	container-type: inline-size;
+	white-space: nowrap;
+}
+
+.end-turn-button span {
+	font-size: min(1em, 9cqi);
+	letter-spacing: 0.025em;
+}
+
+.battle-skip-notice {
+	position: fixed;
+	z-index: 200;
+	inset: 50% auto auto 50%;
+	transform: translate(-50%, -50%);
+	width: max-content;
+	max-width: 92vw;
+	padding: 0.9rem 1.25rem;
+	color: var(--gold-soft);
+	background: #240811;
+	border: 1px solid var(--gold);
+	box-shadow: 0 0.5rem 2rem #120005;
+	font: bold clamp(1rem, 3.4vw, 1.6rem) Georgia, serif;
+	text-align: center;
+	pointer-events: none;
 }
 
 .battle-ultimate-backdrop {
@@ -2392,6 +2404,10 @@ dialog.battle-ultimate-backdrop:not([open]) {
 .battle-leave-confirmation {
 	width: min(26rem, 100%);
 	text-align: center;
+}
+
+.battle-leave-confirmation .battle-ultimate-actions button:only-child {
+	grid-column: 1 / -1;
 }
 
 .battle-leave-confirmation p {
@@ -6294,6 +6310,7 @@ dialog.battle-ultimate-backdrop:not([open]) {
 		display: flex;
 		min-height: 0;
 		flex: 1 1 0;
+		container-type: size;
 		flex-direction: column;
 		padding: 0.25rem;
 		overflow: hidden;
@@ -6370,10 +6387,9 @@ dialog.battle-ultimate-backdrop:not([open]) {
 		grid-template-rows: auto minmax(0, 1fr);
 		gap: 0.15rem;
 		width: 100%;
-		height: 42vh;
-		height: 42svh;
+		height: calc(100cqh - 3.1rem - 0.4rem);
 		min-height: 0;
-		padding: 0;
+		padding: 0.3rem;
 		transform: translateY(-0.25rem);
 	}
 
@@ -6391,11 +6407,21 @@ dialog.battle-ultimate-backdrop:not([open]) {
 
 	.battle-drawer-title {
 		min-height: 1.45rem;
-		font-size: 0.68rem;
+		align-items: center;
+		justify-content: center;
+		font-size: min(0.68rem, 2.7vw);
+		letter-spacing: 0.04em;
+	}
+
+	.battle-reaction-rack .battle-drawer-slots {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: stretch;
+		gap: 0.35rem;
 	}
 
 	.battle-reaction-slot {
 		width: 100%;
+		aspect-ratio: auto;
 		height: auto;
 		min-height: 0;
 		font-size: 0.45rem;
@@ -6590,7 +6616,7 @@ dialog.battle-ultimate-backdrop:not([open]) {
 @media (max-width: 820px) {
 	.battle-midline {
 		--turn-control-height: 2.75rem;
-		grid-template-columns: 1fr min(48%, 13rem) 1fr;
+		grid-template-columns: minmax(0, 1fr) min(45%, 13rem) minmax(0, 1fr);
 		flex: none;
 		gap: 0.4rem;
 		margin: 0;
@@ -6599,7 +6625,7 @@ dialog.battle-ultimate-backdrop:not([open]) {
 	}
 
 	.battle-settings-toggle {
-		min-width: clamp(4rem, 18vw, 6rem);
+		min-width: min(100%, clamp(4rem, 18vw, 6rem));
 		height: var(--turn-control-height);
 		padding: 0.25rem 0.4rem;
 		background: #2a0a13;
@@ -6611,26 +6637,15 @@ dialog.battle-ultimate-backdrop:not([open]) {
 	}
 
 	.battle-midline-center {
-		grid-area: 1 / 3;
-		justify-self: end;
-	}
-
-	.battle-dice-launch {
 		display: none;
-		width: var(--turn-control-height);
-		min-height: var(--turn-control-height);
-		padding: 0;
-		justify-content: center;
 	}
 
-	.battle-dice-launch svg {
-		width: 1.4rem;
-		height: 1.4rem;
-	}
-
-	.battle-versus,
-	.battle-dice-launch span {
-		display: none;
+	.battle-surrender {
+		width: 100%;
+		height: var(--turn-control-height);
+		padding: 0.25rem 0.1rem;
+		font-size: min(0.8rem, 3vw);
+		letter-spacing: 0.02em;
 	}
 
 	.battle-midline .end-turn-button {
@@ -6644,7 +6659,7 @@ dialog.battle-ultimate-backdrop:not([open]) {
 		font:
 			700 clamp(0.85rem, 3.8vw, 1.05rem) Georgia,
 			serif;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.025em;
 		touch-action: manipulation;
 	}
 
@@ -7102,18 +7117,6 @@ dialog.battle-ultimate-backdrop:not([open]) {
 		text-shadow: none;
 	}
 
-	.play-view.is-battle-active .battle-dice-launch {
-		width: clamp(2.4rem, 5vw, 3.55rem);
-		aspect-ratio: 1;
-		min-height: 0;
-		justify-content: center;
-		padding: 0;
-	}
-
-	.play-view.is-battle-active .battle-dice-launch span {
-		display: none;
-	}
-
 	.play-view.is-battle-active .battle-footer {
 		display: grid;
 		grid-area: footer;
@@ -7145,7 +7148,8 @@ dialog.battle-ultimate-backdrop:not([open]) {
 	.play-view.is-battle-active .end-turn-button {
 		grid-area: 1 / 2;
 		justify-self: center;
-		min-width: clamp(8rem, 17vw, 13rem);
+		width: clamp(11rem, 19vw, 15rem);
+		min-width: 0;
 		min-height: 2.3rem;
 		padding: 0.45rem 0.75rem;
 		color: var(--wine-950);
@@ -7153,7 +7157,7 @@ dialog.battle-ultimate-backdrop:not([open]) {
 		font:
 			700 clamp(0.8rem, 1.35vw, 1.1rem) Georgia,
 			serif;
-		letter-spacing: 0.09em;
+		letter-spacing: 0.04em;
 	}
 
 	.play-view.is-battle-active .end-turn-button:hover {

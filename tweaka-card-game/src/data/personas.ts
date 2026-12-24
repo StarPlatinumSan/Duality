@@ -114,7 +114,7 @@ export const personaDefinitions: PersonaDefinition[] = [
 		classOrder: 0,
 		health: 300,
 		tweak: 3,
-		costs: { ability1: tweak(3), ability2: tweak(8) },
+		costs: { ability1: tweak(1), ability2: tweak(7) },
 	},
 	{
 		id: "gabriel",
@@ -155,7 +155,7 @@ export const personaDefinitions: PersonaDefinition[] = [
 		classOrder: 2,
 		health: 240,
 		tweak: 3,
-		costs: { ability1: tweak(4), ability2: tweak(9) },
+		costs: { ability1: tweak(4), ability2: tweak(7) },
 	},
 	{
 		id: "tom",
@@ -183,9 +183,9 @@ export const personaDefinitions: PersonaDefinition[] = [
 		name: "Etiglad",
 		subclass: "support",
 		classOrder: 3,
-		health: 0,
-		tweak: 0,
-		placeholder: true,
+		health: 270,
+		tweak: 3,
+		costs: { ability1: tweak(4), ability2: tweak(6) },
 	},
 	{
 		id: "seb",
@@ -213,8 +213,8 @@ export const personaDefinitions: PersonaDefinition[] = [
 		name: "Antoine",
 		subclass: "support",
 		classOrder: 2,
-		health: 0,
-		tweak: 0,
-		placeholder: true,
+		health: 300,
+		tweak: 2,
+		costs: { ability1: tweak(5), ability2: tweak(5) },
 	},
 ];

@@ -67,7 +67,13 @@
 		"turn": "Turn {turn}",
 		"activeTurn": "{player}'s turn",
 		"unlimitedTime": "Unlimited time",
-		"endTurn": "End turn",
+		"endTurn": "End Turn",
+		"surrender": "Surrender",
+		"surrenderMessage": "{player}, are you sure you want to surrender this match?",
+		"victory": "Victory for {player}!",
+		"drawMatch": "Draw",
+		"returnToMenu": "Return to main menu",
+		"noActions": "No Actions Available",
 		"leaveMatchTitle": "Are you sure?",
 		"leaveMatchMessage": "Returning to the main menu will end this match.",
 		"resetMatch": "Change duos",
@@ -86,7 +92,7 @@
 		"anyTargetPrompt": "Target any Persona",
 		"forcedTargetPrompt": "Target {name}",
 		"healPrompt": "Heal a Persona",
-		"healAllyPrompt": "Heal an ally",
+		"healAllyPrompt": "Who in your Duo needs healing?",
 		"bindPrompt": "{player} · Pick an ally",
 		"cancel": "Cancel",
 		"inert": "Inert",
@@ -215,18 +221,20 @@
 				"id": "turn",
 				"number": "03",
 				"title": "Turn structure",
-				"intro": "A turn has three phases.",
+				"intro": "Defeat both opposing Personas to win. If only Inert or defeated Personas remain, the Duo with more combined HP wins. Equal HP means a draw.",
 				"phases": [
 					{
 						"number": "1",
 						"title": "Actions",
 						"text": "The active player may spend accumulated Tweak to:",
+						"note": "A Duo with only Inert or defeated Personas automatically ends its turn after 2 seconds.",
 						"items": ["Activate Persona abilities.", "Use Objects.", "Perform actions allowed by controlled cards."]
 					},
 					{
 						"number": "2",
 						"title": "Tweak recovery",
-						"text": "At the start of the turn, the player gains Tweak equal to the combined Tweak of both Personas."
+						"text": "At the start of the turn, each surviving Persona produces Tweak for its Duo.",
+						"note": "Starting on turn 20, each living Persona in the active Duo first takes 20 damage. This increases by 10 every turn, so each living opponent takes 30 on turn 21."
 					},
 					{
 						"number": "3",
@@ -598,8 +606,7 @@
 					"name": "Incident",
 					"blocks": [
 						{ "text": "Andrei unleashes all his creativity to write psychologically unbearable horrors.", "italic": true },
-						{ "text": "Every card on the field except Andrei takes 30 damage." },
-						{ "text": "After damage is applied, any card, including Andrei, with 50 HP or less is instantly eliminated." },
+						{ "text": "Every card on the field except Andrei takes 50 damage plus 1% of its max HP multiplied by the turn number when the Incident occurs. The damage is dealt in two ticks." },
 						{ "text": "Time then stops for everyone except Andrei. Every other card, including his ally, suffers STUN for 1 turn." }
 					]
 				}
@@ -631,7 +638,7 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "Cig King",
-					"blocks": [{ "text": "Paul smokes his best cigarette.", "italic": true }, { "text": "Sets Paul’s HP to 100. He draws 2 Reaction cards and plays them immediately." }, { "text": "This Ultimate may be used as a Reaction when Paul dies." }]
+					"blocks": [{ "text": "Paul smokes his best cigarette.", "italic": true }, { "text": "On his turn, Paul returns to full HP. As a Reaction when he dies, he returns with 100 HP." }, { "text": "In either case, he draws 2 Reaction cards and plays them immediately." }]
 				}
 			]
 		},
@@ -842,7 +849,7 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "Republicanism",
-					"blocks": [{ "text": "Yan sacrifices every Object owned by his team." }, { "text": "In exchange, he resurrects his ally with 100% of their HP." }]
+					"blocks": [{ "text": "Yan sacrifices every Object owned by his team." }, { "text": "He revives his ally at full HP and makes them immediately active, even if they were Inert before being defeated." }]
 				}
 			]
 		},
@@ -998,7 +1005,7 @@
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "Persuasive Lure",
-					"blocks": [{ "text": "Kenny chooses the first ability of any Persona in the match and uses it on a Persona of his choice." }]
+					"blocks": [{ "text": "Kenny steals any Persona’s first ability and uses it on a Persona of his choice. He pays 5% of his maximum HP for each Tweak the stolen ability costs." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1035,7 +1042,7 @@
 				{
 					"kind": "ultimate",
 					"label": "Ultimate",
-					"name": "ABSOLUTE CINEMA",
+					"name": "SACRIFICE",
 					"blocks": [
 						{ "text": "Tom dashes through both opposing Personas with his katana, dealing 40 damage to each of them. The entire dash makes one 25% critical-hit check; on a critical hit, both targets take 80 damage instead." },
 						{ "text": "Tom increases the Tweak cost of every ability belonging to both opposing Personas by 2." },
@@ -1062,7 +1069,7 @@
 				{
 					"kind": "ability2",
 					"label": "Ability 2",
-					"name": "Sacrifice",
+					"name": "Charbaise",
 					"blocks": [{ "text": "Roll 2d6. Charbel chooses one die and deals damage equal to 10 times its result to a target of his choice. He then takes damage equal to 10 times the other die’s result." }]
 				},
 				{
@@ -1080,7 +1087,32 @@
 		},
 		{
 			"id": "etiglad",
-			"abilities": []
+			"abilities": [
+				{
+					"kind": "passive",
+					"label": "Passive",
+					"name": "Etiquette",
+					"blocks": [{ "text": "At the start of each of his turns, Etiglad has a 25% chance to gain Tunnel for the opponent’s next turn." }]
+				},
+				{
+					"kind": "ability1",
+					"label": "Ability 1",
+					"name": "Etishot",
+					"blocks": [{ "text": "Etiglad shoots an opponent of his choice for a random 10 to 60 damage." }]
+				},
+				{
+					"kind": "ability2",
+					"label": "Ability 2",
+					"name": "Etisex",
+					"blocks": [{ "text": "Etiglad gets intimate with a Persona of his choice, inflicting STUN for 1 or 2 turns at random." }]
+				},
+				{
+					"kind": "ultimate",
+					"label": "Ultimate",
+					"name": "ETIGLAAAAAAAD",
+					"blocks": [{ "text": "Etiglad pukes up all the hard liquor he chugged.", "italic": true }, { "text": "Each opposing Persona gains Poison stacks equal to the current turn number." }, { "text": "Each stack deals 1 damage at the start of each of the next 5 game turns." }, { "label": "Example", "text": "On turn 8, each opponent takes 8 damage per turn for 5 turns." }]
+				}
+			]
 		},
 		{
 			"id": "seb",
@@ -1154,7 +1186,32 @@
 		},
 		{
 			"id": "antoine",
-			"abilities": []
+			"abilities": [
+				{
+					"kind": "passive",
+					"label": "Passive",
+					"name": "Grind",
+					"blocks": [{ "text": "Antoine never stops grinding. At the start of each of his turns, he generates 0 to 3 extra Tweak for his Duo." }]
+				},
+				{
+					"kind": "ability1",
+					"label": "Ability 1",
+					"name": "Gym Duty",
+					"blocks": [{ "text": "Antoine trains his ally. Each session adds 5 percentage points to their critical hit chance for the rest of the match." }, { "text": "A critical hit doubles the damage of an ability attack." }]
+				},
+				{
+					"kind": "ability2",
+					"label": "Ability 2",
+					"name": "Heal me Daddy",
+					"blocks": [{ "text": "Antoine heals himself or his ally for 2d6 HP." }, { "text": "After each use, this ability gains one extra healing die for the rest of the match." }, { "label": "Progression", "text": "2d6, then 3d6, then 4d6…" }]
+				},
+				{
+					"kind": "ultimate",
+					"label": "Ultimate",
+					"name": "The Devil’s Hand",
+					"blocks": [{ "text": "Antoine strikes 6 times. Before each strike, he randomly chooses a living Persona from either Duo." }, { "items": ["Opponent: deal 50 damage.","Antoine or his ally: restore 50 HP."] }]
+				}
+			]
 		}
 	]
 }

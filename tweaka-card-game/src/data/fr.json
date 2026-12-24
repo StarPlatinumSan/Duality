@@ -67,7 +67,13 @@
 		"turn": "Tour {turn}",
 		"activeTurn": "Tour de {player}",
 		"unlimitedTime": "Temps illimité",
-		"endTurn": "Terminer tour",
+		"endTurn": "Terminer Tour",
+		"surrender": "Abandonner",
+		"surrenderMessage": "{player}, voulez-vous vraiment abandonner la partie ?",
+		"victory": "Victoire de {player} !",
+		"drawMatch": "Match nul",
+		"returnToMenu": "Retour au menu principal",
+		"noActions": "Aucune action disponible",
 		"leaveMatchTitle": "Êtes-vous sûr ?",
 		"leaveMatchMessage": "Retourner au menu principal mettra fin à cette partie.",
 		"resetMatch": "Changer les duos",
@@ -86,7 +92,7 @@
 		"anyTargetPrompt": "Ciblez une Persona",
 		"forcedTargetPrompt": "Ciblez {name}",
 		"healPrompt": "Soignez une Persona",
-		"healAllyPrompt": "Soignez un allié",
+		"healAllyPrompt": "Qui soigner dans votre Duo ?",
 		"bindPrompt": "{player} · Ciblez un allié",
 		"cancel": "Annuler",
 		"inert": "Inerte",
@@ -218,18 +224,20 @@
 				"id": "turn",
 				"number": "03",
 				"title": "Déroulement d’un tour",
-				"intro": "Un tour se déroule en trois phases.",
+				"intro": "Éliminez les deux Personas adverses pour gagner. Si toutes les Personas sont Inertes ou éliminées, le Duo qui totalise le plus de PV gagne. En cas d’égalité, la partie est nulle.",
 				"phases": [
 					{
 						"number": "1",
 						"title": "Actions",
 						"text": "Le joueur actif peut dépenser le Tweak accumulé pour :",
+						"note": "Si les deux Personas du Duo actif sont Inertes ou éliminées, le tour se termine automatiquement après 2 secondes.",
 						"items": ["Activer les capacités de ses Personas.", "Utiliser ses Objets.", "Exécuter les actions permises par les cartes qu’il contrôle."]
 					},
 					{
 						"number": "2",
 						"title": "Récupération du Tweak",
-						"text": "Au début de son tour, le joueur gagne une quantité de Tweak égale à la somme du Tweak de ses deux Personas."
+						"text": "Au début du tour, chaque Persona en vie produit du Tweak pour son Duo.",
+						"note": "À partir du tour 20, chaque Persona en vie du Duo actif subit d’abord 20 dégâts. Ce montant augmente de 10 à chaque tour. Au tour 21, chaque Persona adverse en vie subit donc 30 dégâts."
 					},
 					{
 						"number": "3",
@@ -601,8 +609,7 @@
 					"name": "Incident",
 					"blocks": [
 						{ "text": "Andrei libère toute sa créativité pour écrire des horreurs psychiquement insoutenables.", "italic": true },
-						{ "text": "Toutes les cartes sur le terrain, sauf Andrei, subissent 30 dégâts." },
-						{ "text": "Après application des dégâts, toute carte, incluant Andrei, possédant 50 PV ou moins est instantanément éliminée." },
+						{ "text": "Toutes les cartes sur le terrain, sauf Andrei, subissent 50 dégâts + 1% de leur PV max par tour de jeu au moment de l'incident. Les tics de dégâts se font en deux temps." },
 						{ "text": "Le temps s’arrête ensuite pour tout le monde sauf Andrei. Toutes les autres cartes, incluant son allié, subissent STUN pendant 1 tour." }
 					]
 				}
@@ -636,8 +643,8 @@
 					"name": "L’Homme Toppe",
 					"blocks": [
 						{ "text": "Paul allume sa meilleure toppe.", "italic": true },
-						{ "text": "Les PV de Paul passent à 100. Il pioche 2 cartes Réaction et les joue immédiatement." },
-						{ "text": "Cet ultime peut être utilisé en réaction lorsque Paul meurt." }
+						{ "text": "Pendant son tour, Paul récupère tous ses PV. En Réaction à sa mort, il revient avec 100 PV." },
+						{ "text": "Dans les deux cas, il pioche 2 cartes Réaction et les joue immédiatement." }
 					]
 				}
 			]
@@ -852,7 +859,7 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "Republicanism",
-					"blocks": [{ "text": "Yan sacrifie tous les Objets de son équipe." }, { "text": "En échange, il ressuscite son allié avec 100 % de ses PV." }]
+					"blocks": [{ "text": "Yan sacrifie tous les Objets de son équipe." }, { "text": "Il ressuscite son allié avec 100 % de ses PV et le rend immédiatement actif, même s’il était Inerte avant son élimination." }]
 				}
 			]
 		},
@@ -1013,7 +1020,7 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Persuasive Lure",
-					"blocks": [{ "text": "Kenny choisit la première capacité de n’importe quelle Persona de la partie et l’utilise sur la Persona de son choix." }]
+					"blocks": [{ "text": "Kenny vole la première capacité de n’importe quelle Persona et l’utilise sur la Persona de son choix. Il sacrifie 5 % de ses PV max par point de Tweak que coûte la capacité volée." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1050,7 +1057,7 @@
 				{
 					"kind": "ultimate",
 					"label": "Ultime",
-					"name": "ABSOLUTE CINEMA",
+					"name": "SACRIFICE",
 					"blocks": [
 						{
 							"text": "Tom traverse les deux Personas adverses d’un dash avec son katana et leur inflige 40 dégâts chacune. Le dash entier effectue un seul jet de critique avec 25 % de chances de réussite ; en cas de CRIT, les deux cibles subissent plutôt 70 dégâts."
@@ -1080,7 +1087,7 @@
 				{
 					"kind": "ability2",
 					"label": "Capacité 2",
-					"name": "Sacrifice",
+					"name": "Charbaise",
 					"blocks": [{ "text": "Lancez 2d6. Charbel choisit l’un des deux dés et inflige à la cible de son choix des dégâts égaux à 10 fois son résultat. Il subit ensuite des dégâts égaux à 10 fois le résultat de l’autre dé." }]
 				},
 				{
@@ -1098,7 +1105,32 @@
 		},
 		{
 			"id": "etiglad",
-			"abilities": []
+			"abilities": [
+				{
+					"kind": "passive",
+					"label": "Passif",
+					"name": "Etiquette",
+					"blocks": [{ "text": "Au début de chacun de ses tours, Etiglad a 25 % de chances de gagner Tunnel pour le prochain tour adverse." }]
+				},
+				{
+					"kind": "ability1",
+					"label": "Capacité 1",
+					"name": "Etishot",
+					"blocks": [{ "text": "Etiglad tire sur l’adversaire de son choix et lui inflige entre 10 et 60 dégâts aléatoires." }]
+				},
+				{
+					"kind": "ability2",
+					"label": "Capacité 2",
+					"name": "Etisex",
+					"blocks": [{ "text": "Etiglad EtiBAIZ la Persona de son choix et lui inflige STUN pendant 1 ou 2 tours, au hasard." }]
+				},
+				{
+					"kind": "ultimate",
+					"label": "Ultime",
+					"name": "ETIGLAAAAAAAD",
+					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Chaque Persona adverse reçoit une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge inflige 1 dégât." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 8 dégâts par tour pendant 5 tours." }]
+				}
+			]
 		},
 		{
 			"id": "seb",
@@ -1172,7 +1204,32 @@
 		},
 		{
 			"id": "antoine",
-			"abilities": []
+			"abilities": [
+				{
+					"kind": "passive",
+					"label": "Passif",
+					"name": "Grind",
+					"blocks": [{ "text": "Antoine grind sans relâche. Au début de chacun de ses tours, il produit entre 0 et 3 Tweak supplémentaires pour son Duo." }]
+				},
+				{
+					"kind": "ability1",
+					"label": "Capacité 1",
+					"name": "Gym Duty",
+					"blocks": [{ "text": "Antoine entraîne son allié. Chaque séance ajoute 5 points de pourcentage à ses chances de coup critique pour le reste de la partie." }, { "text": "Un coup critique double les dégâts de l’attaque." }]
+				},
+				{
+					"kind": "ability2",
+					"label": "Capacité 2",
+					"name": "Heal me Daddy",
+					"blocks": [{ "text": "Antoine se soigne ou soigne son allié de 2d6 PV." }, { "text": "Après chaque utilisation, cette capacité gagne 1d6 de soin pour le reste de la partie." }, { "label": "Progression", "text": "2d6, puis 3d6, puis 4d6…" }]
+				},
+				{
+					"kind": "ultimate",
+					"label": "Ultime",
+					"name": "La main du Diable",
+					"blocks": [{ "text": "Antoine frappe 6 fois. Avant chaque coup, il tire au hasard une Persona encore en vie parmi les deux Duos." }, { "items": ["Adversaire : inflige 50 dégâts.","Antoine ou son allié : restaure 50 PV."] }]
+				}
+			]
 		}
 	]
 }

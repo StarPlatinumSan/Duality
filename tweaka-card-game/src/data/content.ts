@@ -135,6 +135,12 @@ export type GameContent = {
 		activeTurn: string;
 		unlimitedTime: string;
 		endTurn: string;
+		surrender: string;
+		surrenderMessage: string;
+		victory: string;
+		drawMatch: string;
+		returnToMenu: string;
+		noActions: string;
 		leaveMatchTitle: string;
 		leaveMatchMessage: string;
 		resetMatch: string;
