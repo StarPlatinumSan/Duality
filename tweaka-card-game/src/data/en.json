@@ -21,7 +21,7 @@
 		"personaSheet": "Persona Sheet",
 		"personaSheetFor": "Persona sheet for {name}",
 		"persona": "Persona",
-		"healthPoints": "Health Points",
+		"healthPoints": "Health",
 		"hpShort": "HP",
 		"tweak": "Tweak",
 		"eyes": "Eyes",
@@ -68,6 +68,8 @@
 		"activeTurn": "{player}'s turn",
 		"unlimitedTime": "Unlimited time",
 		"endTurn": "End turn",
+		"leaveMatchTitle": "Are you sure?",
+		"leaveMatchMessage": "Returning to the main menu will end this match.",
 		"resetMatch": "Change duos",
 		"discard": "Discard",
 		"discardEmpty": "0 cards",
@@ -80,8 +82,12 @@
 		"abilityTwoHint": "Deals 15 damage to both opposing Personas.",
 		"ultimate": "Prototype Ultimate",
 		"ultimateHint": "Deals 40 damage to both opposing Personas, then makes this Persona Inert.",
-		"targetPrompt": "Choose an opposing Persona for {name}'s Target Strike.",
-		"bindPrompt": "Choose a Persona controlled by {player} to bind Tenacity.",
+		"targetPrompt": "Target an enemy",
+		"anyTargetPrompt": "Target any Persona",
+		"forcedTargetPrompt": "Target {name}",
+		"healPrompt": "Heal a Persona",
+		"healAllyPrompt": "Heal an ally",
+		"bindPrompt": "{player} · Pick an ally",
 		"cancel": "Cancel",
 		"inert": "Inert",
 		"defeated": "Defeated",
@@ -90,7 +96,9 @@
 		"boundTo": "Bound to {name}",
 		"emptyObject": "Empty Object slot",
 		"emptyReaction": "Empty Reaction slot",
-		"confirmUltimate": "Use {name}'s Ultimate? It deals 40 damage to both opposing Personas and makes {name} Inert.",
+		"confirm": "Confirm",
+		"inertExplanation": "An Inert Persona can no longer use abilities. They keep their remaining HP, can still take damage, and generate Tweak until defeated.",
+		"playtestEffect": "Current playtest effect",
 		"viewKit": "Open {name}'s full kit",
 		"diceRoller": "Combat dice",
 		"diceRollerDescription": "Choose how many six-sided dice to roll. The combined result is shown as damage.",
@@ -111,17 +119,19 @@
 		"jesusPassiveValue": "HP sacrifice",
 		"jesusPassiveUnit": "HP",
 		"jesusPassiveConfirm": "Confirm bet",
-		"jesusRollDescription": "Roll 1d6 to determine the target. The displayed damage includes the HP sacrificed to Bet.",
-		"jesusAbilityOneHint": "Spend 3 Tweak and roll 1d6 to determine the target of Gambling's Power.",
+		"jesusAbilityOneHint": "Spend 3 Tweak. The game secretly rolls 1d6 and immediately resolves Gambling's Power against the resulting target.",
 		"jesusAbilityTwoHint": "Spend 8 Tweak, take 20 damage, then permanently destroy an opposing Object.",
 		"jesusUltimateHint": "For the next 5 turns, Jesus secretly has a 50% chance each turn to ignore all damage.",
-		"jesusChooseTarget": "A 6 was rolled. Choose an opposing Persona for {name}'s empowered attack.",
-		"jesusDestroyPrompt": "Choose one of {player}'s Objects to permanently destroy.",
-		"confirmJesusUltimate": "Use {name}'s Tarzan's Potential? His damage immunity will be rolled secretly for each of the next 5 turns, then {name} becomes Inert.",
+		"jesusDestroyPrompt": "Destroy an enemy Object",
 		"placeholderObjectOne": "Lucky Token",
 		"placeholderObjectOneDescription": "Prototype Object. Its gameplay effect will be added later.",
 		"placeholderObjectTwo": "Reinforced Flask",
-		"placeholderObjectTwoDescription": "Prototype Object. Its gameplay effect will be added later."
+		"placeholderObjectTwoDescription": "Prototype Object. Its gameplay effect will be added later.",
+		"burns": "Burn",
+		"victorAbilityOneHint": "Spend 3 Tweak, deal 15 damage to any living Persona, and apply 3 Burns.",
+		"victorAbilityTwoHint": "Spend 4 Tweak, roll 3d6 against both opponents, and apply 2 Burns to each.",
+		"victorUltimateHint": "Burn all allied Objects, then deal 30 damage plus 10 per Burn to both opponents and Victor's ally.",
+		"victorRollDescription": "Roll 3d6. The total is dealt to both opposing Personas before 2 Burns are applied to each survivor."
 	},
 	"credits": {
 		"eyebrow": "About the project",
@@ -159,7 +169,7 @@
 						"title": "Persona cards",
 						"paragraphs": ["Persona cards represent the characters you control, such as Andrei, Samuel, Paul, Oscar, etc.", "Each Persona has:"],
 						"points": [
-							{ "term": "Health Points (HP)", "text": "measure resistance to damage." },
+							{ "term": "Health (HP)", "text": "measure resistance to damage." },
 							{ "term": "Tweak", "text": "is the resource used to activate abilities." },
 							{ "term": "Abilities", "text": "are unique to each Persona and may cost Tweak." },
 							{ "term": "Ultimate ability", "text": "is a powerful action that makes the Persona Inert after use." }
@@ -597,6 +607,7 @@
 		},
 		{
 			"id": "paul",
+			"ultimateAftermath": "Paul can still use both abilities. Cig King can only be used once per match.",
 			"abilities": [
 				{
 					"kind": "passive",
@@ -620,12 +631,13 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "Cig King",
-					"blocks": [{ "text": "Paul smokes his best cigarette.", "italic": true }, { "text": "Restores 100% of his HP and draws 2 Reaction cards, which he plays immediately." }, { "text": "This Ultimate may be used as a Reaction when Paul dies." }]
+					"blocks": [{ "text": "Paul smokes his best cigarette.", "italic": true }, { "text": "Sets Paul’s HP to 100. He draws 2 Reaction cards and plays them immediately." }, { "text": "This Ultimate may be used as a Reaction when Paul dies." }]
 				}
 			]
 		},
 		{
 			"id": "samuel",
+			"ultimateAftermath": "Samuel becomes Inert at the end of this turn.",
 			"abilities": [
 				{
 					"kind": "passive",
@@ -836,6 +848,7 @@
 		},
 		{
 			"id": "jesus",
+			"ultimateAftermath": "Jesus becomes Inert after five of his own turns, starting with his next turn.",
 			"abilities": [
 				{
 					"kind": "passive",
@@ -1044,7 +1057,7 @@
 					"kind": "ability1",
 					"label": "Ability 1",
 					"name": "Charismatic",
-					"blocks": [{ "text": "Charbel inspires himself and his ally. Both gain a 20% damage boost for the remainder of the turn." }]
+					"blocks": [{ "text": "Each use gives Charbel and his ally another 20% attack damage for the rest of the turn. Two uses grant +40%." }]
 				},
 				{
 					"kind": "ability2",
@@ -1113,17 +1126,14 @@
 					"kind": "passive",
 					"label": "Passive",
 					"name": "Normal t’es Fred",
-					"blocks": [{ "text": "Whenever Fred attacks, he has a 50% chance to regain all the Tweak spent on that ability." }]
+					"blocks": [{ "text": "Whenever Fred attacks, he has a 20% chance to regain all the Tweak spent on that ability." }]
 				},
 				{
 					"kind": "ability1",
 					"label": "Ability 1",
 					"name": "Sports Betting Job",
 					"cost": "Variable cost",
-					"blocks": [
-						{ "text": "Fred can spend 1 Tweak to deal 4d6 damage. Each additional Tweak spent adds 2d6 damage to the attack." },
-						{ "text": "He then attacks one random Persona from the opposing duo." }
-					]
+					"blocks": [{ "text": "Fred can spend 1 Tweak to deal 4d6 damage. Each additional Tweak spent adds 2d6 damage to the attack." }, { "text": "He then attacks one random Persona from the opposing duo." }]
 				},
 				{
 					"kind": "ability2",
@@ -1136,7 +1146,7 @@
 					"label": "Ultimate",
 					"name": "Fred la bière",
 					"blocks": [
-						{ "text": "Fred grants his ally a 25% chance to reset their abilities after use." },
+						{ "text": "For the rest of the match, each ability Fred’s ally uses has a 25% chance to trigger RESET and refund all Tweak spent on that use." },
 						{ "text": "Fred also begins a potential succession of area attacks against the opposing duo. Each attack deals 6d6 damage and has a 75% chance to reset." }
 					]
 				}

@@ -135,6 +135,8 @@ export type GameContent = {
 		activeTurn: string;
 		unlimitedTime: string;
 		endTurn: string;
+		leaveMatchTitle: string;
+		leaveMatchMessage: string;
 		resetMatch: string;
 		discard: string;
 		discardEmpty: string;
@@ -148,6 +150,10 @@ export type GameContent = {
 		ultimate: string;
 		ultimateHint: string;
 		targetPrompt: string;
+		anyTargetPrompt: string;
+		forcedTargetPrompt: string;
+		healPrompt: string;
+		healAllyPrompt: string;
 		bindPrompt: string;
 		cancel: string;
 		inert: string;
@@ -157,7 +163,9 @@ export type GameContent = {
 		boundTo: string;
 		emptyObject: string;
 		emptyReaction: string;
-		confirmUltimate: string;
+		confirm: string;
+		inertExplanation: string;
+		playtestEffect: string;
 		viewKit: string;
 		diceRoller: string;
 		diceRollerDescription: string;
@@ -178,17 +186,19 @@ export type GameContent = {
 		jesusPassiveValue: string;
 		jesusPassiveUnit: string;
 		jesusPassiveConfirm: string;
-		jesusRollDescription: string;
 		jesusAbilityOneHint: string;
 		jesusAbilityTwoHint: string;
 		jesusUltimateHint: string;
-		jesusChooseTarget: string;
 		jesusDestroyPrompt: string;
-		confirmJesusUltimate: string;
 		placeholderObjectOne: string;
 		placeholderObjectOneDescription: string;
 		placeholderObjectTwo: string;
 		placeholderObjectTwoDescription: string;
+		burns: string;
+		victorAbilityOneHint: string;
+		victorAbilityTwoHint: string;
+		victorUltimateHint: string;
+		victorRollDescription: string;
 	};
 	credits: {
 		eyebrow: string;

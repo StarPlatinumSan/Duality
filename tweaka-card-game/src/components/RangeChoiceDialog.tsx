@@ -13,7 +13,7 @@ type RangeChoiceDialogProps = {
 	max: number;
 	initialValue?: number;
 	onConfirm: (value: number) => void;
-	onCancel: () => void;
+	onCancel?: () => void;
 };
 
 export default function RangeChoiceDialog({ title, description, valueLabel, unit, confirmLabel, cancelLabel, min, max, initialValue = min, onConfirm, onCancel }: RangeChoiceDialogProps) {
@@ -27,7 +27,7 @@ export default function RangeChoiceDialog({ title, description, valueLabel, unit
 			className="range-choice-backdrop"
 			role="presentation"
 			onPointerDown={(event) => {
-				if (event.target === event.currentTarget) onCancel();
+				if (event.target === event.currentTarget) onCancel?.();
 			}}
 		>
 			<section className="range-choice-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
@@ -56,7 +56,7 @@ export default function RangeChoiceDialog({ title, description, valueLabel, unit
 					</span>
 				</label>
 				<footer>
-					<button type="button" onClick={onCancel}>{cancelLabel}</button>
+					{onCancel && <button type="button" onClick={onCancel}>{cancelLabel}</button>}
 					<button className="confirm" type="button" autoFocus onClick={() => onConfirm(value)}>{confirmLabel}</button>
 				</footer>
 			</section>

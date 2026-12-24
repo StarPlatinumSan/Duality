@@ -1,10 +1,11 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import "./App.css";
-import { contentByLanguage, type BestiarySection, type GameContent, type Language, type Persona, type RuleCard, type SynergyTone, type View } from "./data/content";
+import { contentByLanguage, type BestiarySection, type GameContent, type Language, type Persona, type PersonaAbility, type RuleCard, type SynergyTone, type View } from "./data/content";
 import CombatImpactLayer, { type CombatImpact } from "./components/CombatImpactLayer";
 import DiceRollOverlay, { type DiceRollResult } from "./components/DiceRollOverlay";
 import RangeChoiceDialog from "./components/RangeChoiceDialog";
+import { battleAbilities, createKitState, createReactionDeck, effectiveCost, hasPersonaKit, opposingPlayer as opponentOf, revivalHp, rollChance, turnAttackDamage, type BattleAbility, type Combatant, type KitState, type PlayerIndex, type ReactionDeck } from "./data/battleKits";
 import hitSoundUrl from "./audio/hit.mp3";
 import popSoundUrl from "./audio/pop.mp3";
 import backgroundMusic from "./music/veritas.mp3";
@@ -22,6 +23,7 @@ function formatName(template: string, name: string) {
 }
 
 type DiceTooltipPosition = {
+	container: HTMLElement;
 	top: number;
 	left: number;
 	maxWidth: number;
@@ -48,7 +50,7 @@ function DiceNotation({ count, content }: { count: string; content: GameContent 
 		const placement = rect.top > 110 ? "above" : "below";
 		const top = placement === "above" ? rect.top - 8 : rect.bottom + 8;
 
-		setPosition({ top, left, maxWidth, placement });
+		setPosition({ top, left, maxWidth, placement, container: trigger.closest("dialog") ?? document.body });
 	}, []);
 
 	useEffect(() => {
@@ -102,7 +104,7 @@ function DiceNotation({ count, content }: { count: string; content: GameContent 
 					<span id={tooltipId} className={`dice-tooltip is-${position.placement}`} style={{ top: position.top, left: position.left, maxWidth: position.maxWidth }} role="tooltip">
 						{explanation}
 					</span>,
-					document.body,
+					position.container,
 				)}
 		</>
 	);
@@ -129,6 +131,78 @@ function DiceText({ text, content }: { text: string; content: GameContent }) {
 	if (currentIndex < text.length) parts.push(text.slice(currentIndex));
 
 	return <>{parts}</>;
+}
+
+function AbilityDescription({ ability, content }: { ability: PersonaAbility; content: GameContent }) {
+	return (
+		<div className="persona-ability-copy">
+			{ability.blocks.map((block, index) => (
+				<div className={`persona-ability-block${block.italic ? " is-italic" : ""}`} key={`${ability.kind}-${index}`}>
+					{block.label && <strong><DiceText text={block.label} content={content} /></strong>}
+					{block.text && <p><DiceText text={block.text} content={content} /></p>}
+					{block.items && (
+						<ul>
+							{block.items.map((item) => (
+								<li key={item}><DiceText text={item} content={content} /></li>
+							))}
+						</ul>
+					)}
+				</div>
+			))}
+		</div>
+	);
+}
+
+function ultimateAftermath(persona: Persona, content: GameContent) {
+	const template = persona.becomesInert === false ? content.ui.staysActive : content.ui.becomesInert;
+	return persona.ultimateAftermath ?? formatName(template, persona.name.toLocaleUpperCase(content.language === "fr" ? "fr-FR" : "en-US"));
+}
+
+function UltimateConfirmation({ persona, content, onConfirm, onReturn }: { persona: Persona; content: GameContent; onConfirm: () => void; onReturn: () => void }) {
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	const returnRef = useRef<HTMLButtonElement>(null);
+	const ultimate = persona.abilities.find((ability) => ability.kind === "ultimate");
+	const hasLiveEffect = hasPersonaKit(persona.id) || ["jesus", "victor", "jad"].includes(persona.id);
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		dialog.showModal();
+		returnRef.current?.focus({ preventScroll: true });
+		return () => dialog.close();
+	}, []);
+
+	return (
+		<dialog
+			ref={dialogRef}
+			className="battle-ultimate-backdrop"
+			aria-labelledby="battle-ultimate-title"
+			aria-describedby="battle-ultimate-description"
+			onCancel={onReturn}
+			onClick={(event) => {
+				if (event.target === event.currentTarget) onReturn();
+			}}
+		>
+			<section className="battle-ultimate-panel battle-ultimate-confirmation">
+				<header>
+					<span className="battle-ultimate-kicker">{persona.name} · {content.playtest.ultimate}</span>
+					<h2 id="battle-ultimate-title">{ultimate?.name ?? content.playtest.ultimate}</h2>
+				</header>
+				<div id="battle-ultimate-description">
+					{ultimate && <AbilityDescription ability={ultimate} content={content} />}
+					<div className="battle-ultimate-outcome">
+						<strong>{hasLiveEffect ? ultimateAftermath(persona, content) : content.playtest.playtestEffect}</strong>
+						{!hasLiveEffect && <p>{content.playtest.ultimateHint}</p>}
+						{persona.id !== "paul" && <p>{content.playtest.inertExplanation}</p>}
+					</div>
+				</div>
+				<div className="battle-ultimate-actions">
+					<button className="confirm" type="button" onClick={onConfirm}>{content.playtest.confirm}</button>
+					<button ref={returnRef} type="button" onClick={onReturn}>{content.ui.return}</button>
+				</div>
+			</section>
+		</dialog>
+	);
 }
 
 function safelyPlay(audio: HTMLAudioElement) {
@@ -191,9 +265,9 @@ function ScreenHeader({
 	onMusicToggle,
 	collapsible = false,
 	extraAction,
+	centerContent,
 	menuOpen: controlledMenuOpen,
 	onMenuOpenChange,
-	hideMenuToggle = false,
 }: {
 	onMenu: () => void;
 	content: GameContent;
@@ -201,9 +275,9 @@ function ScreenHeader({
 	onLanguageChange: (language: Language) => void;
 	collapsible?: boolean;
 	extraAction?: { label: string; onClick: () => void };
+	centerContent?: ReactNode;
 	menuOpen?: boolean;
 	onMenuOpenChange?: (open: boolean) => void;
-	hideMenuToggle?: boolean;
 } & MusicControlProps) {
 	const [internalMenuOpen, setInternalMenuOpen] = useState(false);
 	const menuOpen = controlledMenuOpen ?? internalMenuOpen;
@@ -227,16 +301,8 @@ function ScreenHeader({
 			<button className="header-wordmark" type="button" onClick={onMenu}>
 				Duality
 			</button>
+			{centerContent && <div className="screen-header-center">{centerContent}</div>}
 			{collapsible && <button className="settings-menu-scrim" type="button" tabIndex={menuOpen ? 0 : -1} aria-label={content.ui.closeSettings} onClick={() => setMenuOpen(false)} />}
-			{collapsible && !hideMenuToggle && (
-				<button className="settings-menu-toggle" type="button" aria-label={menuOpen ? content.ui.closeSettings : content.ui.openSettings} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(!menuOpen)}>
-					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-						<circle cx="12" cy="12" r="3.2" />
-						<path d="M12 2.5v2.1M12 19.4v2.1M2.5 12h2.1M19.4 12h2.1M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5" />
-						<circle cx="12" cy="12" r="7.4" />
-					</svg>
-				</button>
-			)}
 			<div className="screen-header-actions" id={menuId} aria-label={collapsible ? content.ui.settings : undefined}>
 				<MusicToggle muted={musicMuted} onToggle={onMusicToggle} content={content} />
 				<LanguageToggle
@@ -247,21 +313,28 @@ function ScreenHeader({
 					}}
 					ariaLabel={content.ui.languageAria}
 				/>
-				<button className="menu-return" type="button" onClick={onMenu}>
-					{content.ui.return}
-				</button>
-				{extraAction && (
-					<button
-						className="header-extra-action"
-						type="button"
-						onClick={() => {
-							setMenuOpen(false);
-							extraAction.onClick();
-						}}
-					>
-						{extraAction.label}
+				{collapsible && (
+					<button className="battle-header-menu-toggle" type="button" aria-label={menuOpen ? content.ui.closeSettings : content.ui.openSettings} aria-expanded={menuOpen} aria-controls={`${menuId}-links`} onClick={() => setMenuOpen(!menuOpen)}>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
 					</button>
 				)}
+				<div className="screen-header-links" id={`${menuId}-links`}>
+					<button className="menu-return" type="button" onClick={onMenu}>
+						{content.ui.return}
+					</button>
+					{extraAction && (
+						<button
+							className="header-extra-action"
+							type="button"
+							onClick={() => {
+								setMenuOpen(false);
+								extraAction.onClick();
+							}}
+						>
+							{extraAction.label}
+						</button>
+					)}
+				</div>
 			</div>
 		</header>
 	);
@@ -311,25 +384,26 @@ function MainMenu({ onSelect, content, language, onLanguageChange, musicMuted, o
 	);
 }
 
-type PlayerIndex = 0 | 1;
 type PlayPhase = "setup" | "battle";
 type SelectedTeam = [string | null, string | null];
 type SelectedTeams = [SelectedTeam, SelectedTeam];
-type BattlePersona = { id: string; currentHp: number; maxHp: number; damageTrailHp: number; hitFlash: number; inert: boolean };
+type BurnStack = { id: number; count: number; turnsRemaining: number };
+type BattlePersona = { id: string; currentHp: number; maxHp: number; damageTrailHp: number; hitFlash: number; inert: boolean; burns: BurnStack[]; kit: KitState };
 type BattleTeams = [BattlePersona[], BattlePersona[]];
 type BattleObjectId = "tenacity" | "lucky-token" | "reinforced-flask";
 type BattleObjectSlots = [BattleObjectId | null, BattleObjectId | null, BattleObjectId | null];
 type BattleObjects = [BattleObjectSlots, BattleObjectSlots];
 type PendingPlayAction =
-	| { kind: "damage"; sourcePlayer: PlayerIndex; sourcePersonaId: string }
 	| { kind: "bind-tenacity"; player: PlayerIndex }
 	| { kind: "destroy-object"; sourcePlayer: PlayerIndex; targetPlayer: PlayerIndex }
-	| { kind: "jesus-six"; sourcePlayer: PlayerIndex; sourcePersonaId: string; damage: number }
+	| { kind: "kit-target"; prompt: string; allows: (target: Combatant, hp: number) => boolean; resolve: (target: Combatant) => void; required: boolean }
 	| null;
-type PendingUltimate = { player: PlayerIndex; sourcePersonaId: string; personaName: string } | null;
+type CombatChoice = { title: string; description?: string; options: { label: string; choose: () => void }[] };
+type CombatRange = { title: string; description: string; label: string; min: number; max: number; confirm: (value: number) => void; required?: boolean };
+type CombatRoll = { id: number; title: string; description: string; count: number; showDamage: boolean; resolve: (result: DiceRollResult) => void };
 type JesusPassiveChoice = { player: PlayerIndex; sourcePersonaId: string } | null;
-type JesusRoll = { player: PlayerIndex; sourcePersonaId: string; bonusDamage: number; ultimateActive: boolean; result: DiceRollResult | null } | null;
-type JesusUltimateState = { protectedTurnsRemaining: number; immuneThisTurn: boolean; pendingStart: boolean };
+type VictorRoll = { player: PlayerIndex; sourcePersonaId: string; result: DiceRollResult | null } | null;
+type JesusUltimateState = { player: PlayerIndex; personaId: string; protectedTurnsRemaining: number; immuneThisTurn: boolean; pendingStart: boolean };
 type TargetingDrag = {
 	pointerId: number;
 	sourcePlayer: PlayerIndex;
@@ -386,6 +460,10 @@ function replaceTokens(template: string, tokens: Record<string, string | number>
 	return Object.entries(tokens).reduce((result, [token, value]) => result.replaceAll(`{${token}}`, String(value)), template);
 }
 
+function rollHiddenD6() {
+	return Math.floor(Math.random() * 6) + 1;
+}
+
 function getAbilityCost(persona: Persona, kind: "ability1" | "ability2" | "ultimate") {
 	const cost = persona.abilities.find((ability) => ability.kind === kind)?.cost;
 	if (!cost) return "0";
@@ -394,6 +472,32 @@ function getAbilityCost(persona: Persona, kind: "ability1" | "ability2" | "ultim
 
 function getAbilityName(persona: Persona, kind: "ability1" | "ability2" | "ultimate", fallback: string) {
 	return persona.abilities.find((ability) => ability.kind === kind)?.name ?? fallback;
+}
+
+// Combat cascades (such as a hit, recoil, and revival) need the result of the
+// preceding step even when React batches all of their renders.
+function useCombatState<T>(initial: T) {
+	const latest = useRef(initial);
+	const [value, setValue] = useState(initial);
+	const update = useCallback((action: SetStateAction<T>) => {
+		const next = typeof action === "function" ? (action as (previous: T) => T)(latest.current) : action;
+		latest.current = next;
+		setValue(next);
+	}, []);
+	return [value, update, latest] as const;
+}
+
+function CombatChoiceDialog({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+	return createPortal(
+		<div className="battle-ultimate-backdrop">
+			<section className="battle-ultimate-panel battle-combat-choice" role="dialog" aria-modal="true" aria-label={title}>
+				<h2>{title}</h2>
+				{description && <p>{description}</p>}
+				<div className="battle-ultimate-actions">{children}</div>
+			</section>
+		</div>,
+		document.body,
+	);
 }
 
 function createBattleObjects(): BattleObjects {
@@ -429,24 +533,34 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		[null, null],
 		[null, null],
 	]);
-	const [battleTeams, setBattleTeams] = useState<BattleTeams | null>(null);
+	const [battleTeams, setBattleTeams, liveTeams] = useCombatState<BattleTeams | null>(null);
 	const [activePlayer, setActivePlayer] = useState<PlayerIndex>(0);
 	const [turnNumber, setTurnNumber] = useState(1);
-	const [tweakPools, setTweakPools] = useState<[number, number]>([0, 0]);
+	const turnRef = useRef(1);
+	const actionsThisTurn = useRef(0);
+	const [tweakPools, setTweakPools, liveTweak] = useCombatState<[number, number]>([0, 0]);
 	const [openPlayerPanel, setOpenPlayerPanel] = useState<{ player: PlayerIndex; kind: "reactions" | "objects" } | null>(null);
-	const [selectedReactionSlot, setSelectedReactionSlot] = useState<{ player: PlayerIndex; slot: number } | null>(null);
+	const [reactionDecks, setReactionDecks, liveReactions] = useCombatState<[ReactionDeck, ReactionDeck]>([createReactionDeck(), createReactionDeck()]);
 	const [pendingAction, setPendingAction] = useState<PendingPlayAction>(null);
-	const [tenacityBindings, setTenacityBindings] = useState<[string | null, string | null]>([null, null]);
+	const [tenacityBindings, setTenacityBindings, liveBindings] = useCombatState<[string | null, string | null]>([null, null]);
 	const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(null);
 	const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+	const leaveMatchRef = useRef<HTMLDialogElement>(null);
 	const [targetingDrag, setTargetingDrag] = useState<TargetingDrag | null>(null);
 	const [hoveredBattleTarget, setHoveredBattleTarget] = useState<{ player: PlayerIndex; personaId: string } | null>(null);
-	const [pendingUltimate, setPendingUltimate] = useState<PendingUltimate>(null);
+	const [pendingUltimate, setPendingUltimate] = useState<Combatant | null>(null);
 	const [jesusPassiveChoice, setJesusPassiveChoice] = useState<JesusPassiveChoice>(null);
-	const [jesusRoll, setJesusRoll] = useState<JesusRoll>(null);
+	const [victorRoll, setVictorRoll] = useState<VictorRoll>(null);
+	const [activeJesusUltimates, setActiveJesusUltimates] = useState<Record<string, boolean>>({});
 	const [diceRollOpen, setDiceRollOpen] = useState(false);
-	const [battleObjects, setBattleObjects] = useState<BattleObjects>(() => createBattleObjects());
+	const [battleObjects, setBattleObjects, liveObjects] = useCombatState<BattleObjects>(createBattleObjects());
+	const [combatChoice, setCombatChoice] = useState<CombatChoice | null>(null);
+	const [combatRange, setCombatRange] = useState<CombatRange | null>(null);
+	const [combatRoll, setCombatRoll] = useState<CombatRoll | null>(null);
+	const combatRollId = useRef(0);
+	const [burnsResolving, setBurnsResolving] = useState(false);
 	const [combatImpacts, setCombatImpacts] = useState<CombatImpact[]>([]);
+	const pendingReset = useRef<{ source: Combatant; price: number } | null>(null);
 	const [tweakOrbs, setTweakOrbs] = useState<TweakOrb[]>([]);
 	const [tweakGainPlayer, setTweakGainPlayer] = useState<PlayerIndex | null>(null);
 	const [fullArtAvailability, setFullArtAvailability] = useState<Record<string, boolean>>({});
@@ -470,9 +584,20 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const suppressTargetClickRef = useRef(false);
 	const combatImpactSequenceRef = useRef(0);
 	const combatImpactTimersRef = useRef<number[]>([]);
+	const burnTickTimersRef = useRef<number[]>([]);
 	const jesusUltimateRef = useRef<Record<string, JesusUltimateState>>({});
+	const burnSequenceRef = useRef(0);
 	const selectedPersona = selectedPersonaId ? (content.personas.find((persona) => persona.id === selectedPersonaId) ?? null) : null;
+	const ultimatePersona = pendingUltimate && content.personas.find((persona) => persona.id === pendingUltimate.personaId);
 	const playerLabels: [string, string] = [content.playtest.playerOne, content.playtest.playerTwo];
+	const activeTurnLabel = replaceTokens(content.playtest.activeTurn, { player: playerLabels[activePlayer] });
+	const tr = (en: string, fr: string) => language === "fr" ? fr : en;
+	const deathReaction = battleTeams?.flatMap((team, index) => team
+		.filter((persona) => persona.kit.deathReaction && persona.currentHp === 0)
+		.map((persona) => ({ player: index as PlayerIndex, personaId: persona.id })))[0];
+	const hasCombatModal = Boolean(combatChoice || combatRange || combatRoll || pendingUltimate || victorRoll || jesusPassiveChoice || diceRollOpen);
+	const boardLocked = hasCombatModal || burnsResolving || Boolean(deathReaction);
+	const showDeathReaction = deathReaction && !hasCombatModal && !pendingAction && !burnsResolving;
 
 	const prepareHitSound = useCallback(() => {
 		if (hitAudioBufferRef.current) return Promise.resolve();
@@ -615,15 +740,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	}, [selectedPersonaId]);
 
 	useEffect(() => {
-		if (!pendingUltimate) return;
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setPendingUltimate(null);
-		};
-		window.addEventListener("keydown", closeOnEscape);
-		return () => window.removeEventListener("keydown", closeOnEscape);
-	}, [pendingUltimate]);
-
-	useEffect(() => {
 		if (!personaPicker) return;
 		const closeOnEscape = (event: KeyboardEvent) => {
 			if (event.key === "Escape" && !selectedPersonaId) setPersonaPicker(null);
@@ -684,6 +800,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			Object.values(damageTrailTimers.current).forEach((timer) => window.clearTimeout(timer));
 			Object.values(hitFlashTimers.current).forEach((timer) => window.clearTimeout(timer));
 			combatImpactTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+			burnTickTimersRef.current.forEach((timer) => window.clearTimeout(timer));
 			if (tweakOrbTimerRef.current !== null) window.clearTimeout(tweakOrbTimerRef.current);
 		},
 		[],
@@ -732,29 +849,35 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				.map((personaId) => {
 					const persona = content.personas.find((entry) => entry.id === personaId);
 					const maxHp = Math.max(1, Number(persona?.health) || 1);
-					return { id: personaId, currentHp: maxHp, maxHp, damageTrailHp: maxHp, hitFlash: 0, inert: false };
+					return { id: personaId, currentHp: maxHp, maxHp, damageTrailHp: maxHp, hitFlash: 0, inert: false, burns: [], kit: createKitState(personaId) };
 				}),
-		) as BattleTeams;
+		) as unknown as BattleTeams;
 		setBattleTeams(teams);
 		const generatedTweak = selectedTeams.map((team) => team.reduce((total, personaId) => total + (Number(content.personas.find((persona) => persona.id === personaId)?.tweak) || 0), 0)) as [number, number];
 		setTweakPools([generatedTweak[0], 0]);
 		setActivePlayer(0);
 		setTurnNumber(1);
 		setOpenPlayerPanel(null);
-		setSelectedReactionSlot(null);
+		setReactionDecks([createReactionDeck(), createReactionDeck()]);
+		turnRef.current = 1;
+		actionsThisTurn.current = 0;
 		setPendingAction(null);
 		setTenacityBindings([null, null]);
 		setBattleObjects(createBattleObjects());
 		setPendingUltimate(null);
 		setJesusPassiveChoice(null);
-		setJesusRoll(null);
+		setVictorRoll(null);
+		setActiveJesusUltimates({});
 		setDiceRollOpen(false);
 		setCombatImpacts([]);
+		pendingReset.current = null;
 		jesusUltimateRef.current = {};
+		burnSequenceRef.current = 0;
 		setPersonaPicker(null);
 		targetingDragRef.current = null;
 		setTargetingDrag(null);
 		setPhase("battle");
+		runTurnStart(0);
 	};
 
 	const queueDamageTrail = (player: PlayerIndex, personaId: string) => {
@@ -800,45 +923,561 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const timer = window.setTimeout(() => {
 			setCombatImpacts((current) => current.filter((impact) => impact.id !== id));
 			combatImpactTimersRef.current = combatImpactTimersRef.current.filter((entry) => entry !== timer);
-		}, 980);
+		}, kind === "burn" ? 620 : 980);
 		combatImpactTimersRef.current.push(timer);
 	};
 
-	const damagePersona = (player: PlayerIndex, personaId: string, damage: number, options: { bypassImmunity?: boolean } = {}) => {
-		const ultimateState = jesusUltimateRef.current[`${player}:${personaId}`];
-		const immune = !options.bypassImmunity && personaId === "jesus" && Boolean(ultimateState?.immuneThisTurn);
-		const appliedDamage = immune ? 0 : Math.max(0, damage);
-		playHitSound();
-		showCombatImpact(player, personaId, appliedDamage, immune ? "immune" : "damage", immune ? content.playtest.immune : undefined);
-		if (immune) return 0;
+	const readPersona = ({ player, personaId }: Combatant) => liveTeams.current?.[player].find((persona) => persona.id === personaId);
+	const livingTeam = (player: PlayerIndex): Combatant[] => (liveTeams.current?.[player] ?? [])
+		.filter((persona) => persona.currentHp > 0)
+		.map(({ id }) => ({ player, personaId: id }));
+	const displayName = (id: string) => content.personas.find((persona) => persona.id === id)?.name ?? id;
+	const abilityName = (id: string, ability: BattleAbility) => content.personas.find((persona) => persona.id === id)?.abilities.find((entry) => entry.kind === ability)?.name ?? id;
+
+	const updatePersona = ({ player, personaId }: Combatant, update: (persona: BattlePersona) => BattlePersona) => {
 		setBattleTeams((current) => {
 			if (!current) return current;
-			const next = current.map((team) => team.map((persona) => ({ ...persona }))) as BattleTeams;
-			const target = next[player].find((persona) => persona.id === personaId);
-			if (target) {
-				target.damageTrailHp = Math.max(target.damageTrailHp, target.currentHp);
-				target.currentHp = Math.max(0, target.currentHp - appliedDamage);
-				target.hitFlash += 1;
-			}
+			const team = current[player].map((persona) => persona.id === personaId ? update(persona) : persona);
+			return player === 0 ? [team, current[1]] : [current[0], team];
+		});
+	};
+
+	const updateKit = (target: Combatant, update: (kit: KitState) => KitState) => {
+		updatePersona(target, (persona) => ({ ...persona, kit: update(persona.kit) }));
+	};
+
+	const gainTweak = (player: PlayerIndex, amount: number) => {
+		setTweakPools((current) => {
+			const pools: [number, number] = [...current];
+			pools[player] += amount;
+			return pools;
+		});
+	};
+
+	const healPersona = (target: Combatant, amount: number, revive = false) => {
+		const persona = readPersona(target);
+		if (!persona || (!revive && persona.currentHp <= 0)) return;
+		const healed = Math.min(amount, persona.maxHp - persona.currentHp);
+		if (healed <= 0) return;
+		updatePersona(target, (current) => {
+			const currentHp = current.currentHp + healed;
+			return { ...current, currentHp, damageTrailHp: Math.max(currentHp, current.damageTrailHp) };
+		});
+		showCombatImpact(target.player, target.personaId, healed, "heal", revive ? tr("Revived", "Ranimé") : tr("Heal", "Soin"));
+	};
+
+	const reviveSamuel = (target: Combatant) => {
+		updateKit(target, (kit) => ({ ...kit, revivalTurn: 0 }));
+		const roll = rollHiddenD6();
+		const hp = revivalHp(roll);
+		if (hp) healPersona(target, hp, true);
+		else showCombatImpact(target.player, target.personaId, roll, "miss", "QUOIII");
+	};
+
+	const destroyObjectAt = (player: PlayerIndex, slot: number) => {
+		const object = liveObjects.current[player][slot];
+		if (!object) return;
+		setBattleObjects((current) => {
+			const next = current.map((slots) => [...slots]) as BattleObjects;
+			next[player][slot] = null;
 			return next;
 		});
+		if (object === "tenacity") {
+			setTenacityBindings((current) => player === 0 ? [null, current[1]] : [current[0], null]);
+		}
+	};
+
+	const damagePersona = (player: PlayerIndex, personaId: string, damage: number, options: {
+		source?: Combatant; bypassImmunity?: boolean; label?: string; impactKind?: "damage" | "burn"; grape?: boolean; effect?: boolean;
+	} = {}) => {
+		const target = { player, personaId };
+		const persona = readPersona(target);
+		if (!persona || persona.currentHp <= 0 || damage <= 0) return 0;
+		const turn = turnRef.current;
+		const attack = Boolean(options.source) && !options.effect && !options.bypassImmunity;
+		const ultimateState = jesusUltimateRef.current[`${player}:${personaId}`];
+		const mentorProtected = personaId === "charbel" && !persona.inert && attack && persona.kit.mentorHitTurn === turn;
+		const immune = !options.bypassImmunity && (mentorProtected || Boolean(ultimateState?.immuneThisTurn));
+		const attackBonus = attack && options.source ? readPersona(options.source)?.kit.attackBonusPercent ?? 0 : 0;
+		const intendedDamage = turnAttackDamage(damage, attackBonus);
+		const tenacitySlot = liveObjects.current[player].indexOf("tenacity");
+		const hasTenacity = !options.grape && !immune && tenacitySlot >= 0 && liveBindings.current[player] === personaId && intendedDamage >= persona.currentHp;
+		if (hasTenacity) destroyObjectAt(player, tenacitySlot);
+		const nextHp = immune ? persona.currentHp : Math.max(hasTenacity ? 1 : 0, persona.currentHp - intendedDamage);
+		const appliedDamage = persona.currentHp - nextHp;
+		playHitSound();
+		showCombatImpact(player, personaId, immune || hasTenacity ? appliedDamage : intendedDamage, immune ? "immune" : (options.impactKind ?? "damage"), immune ? content.playtest.immune : hasTenacity ? content.bestiary.object.name : options.label);
+		if (immune) return 0;
+		updatePersona(target, (current) => ({
+			...current,
+			damageTrailHp: Math.max(current.damageTrailHp, current.currentHp),
+			currentHp: nextHp,
+			hitFlash: current.hitFlash + 1,
+			burns: nextHp === 0 ? [] : current.burns,
+			kit: {
+				...current.kit,
+				belowHalf: current.kit.belowHalf || (personaId === "tom" && nextHp <= current.maxHp / 2),
+				mentorHitTurn: personaId === "charbel" && attack ? turn : current.kit.mentorHitTurn,
+				revivalTurn: personaId === "samuel" && !current.inert && nextHp === 0 ? turn + 1 : current.kit.revivalTurn,
+				deathReaction: nextHp === 0 && !current.inert && (
+					(personaId === "paul" && !current.kit.cigKingUsed) ||
+					(personaId === "xi" && Boolean(options.grape) && current.kit.credits > 0)
+				),
+			},
+		}));
+		if (personaId === "xi" && !persona.inert && appliedDamage > 0) gainTweak(player, options.source?.personaId === "andrei" ? 2 : 1);
+		if (personaId === "samuel" && nextHp === 0 && persona.kit.mushTurn === turn) reviveSamuel(target);
 		queueDamageTrail(player, personaId);
 		queueHitFlash(player, personaId);
 		return appliedDamage;
 	};
 
-	const damageTeam = (player: PlayerIndex, damage: number) => {
-		battleTeams?.[player].forEach((persona) => damagePersona(player, persona.id, damage));
+	const damageTeam = (player: PlayerIndex, damage: number, source: Combatant, label?: string) => {
+		livingTeam(player).forEach(({ personaId }) => damagePersona(player, personaId, damage, { source, label }));
+	};
+
+	const tunnelTarget = (source: Combatant) => livingTeam(opponentOf(source.player))
+		.find((target) => readPersona(target)?.kit.tunnelTurn === turnRef.current);
+
+	const attackTarget = (source: Combatant, target: Combatant, damage: number) => {
+		const redirected = tunnelTarget(source) ?? target;
+		return damagePersona(redirected.player, redirected.personaId, damage, { source });
+	};
+
+	const getBurnCount = (persona: BattlePersona) => persona.burns.reduce((total, stack) => total + stack.count, 0);
+
+	const applyBurns = (player: PlayerIndex, personaId: string, count: number) => {
+		setBattleTeams((current) => {
+			if (!current) return current;
+			const next = current.map((team) => team.map((persona) => ({ ...persona, burns: [...persona.burns] }))) as BattleTeams;
+			const target = next[player].find((persona) => persona.id === personaId);
+			if (target && target.currentHp > 0) target.burns.push({ id: ++burnSequenceRef.current, count, turnsRemaining: 2 });
+			return next;
+		});
+	};
+
+	const tickBurns = (player: PlayerIndex) => {
+		liveTeams.current?.[player].forEach((persona) => {
+			const burnCount = getBurnCount(persona);
+			if (persona.currentHp <= 0 || burnCount <= 0) return;
+			const ticksToApply = Math.min(burnCount, Math.ceil(persona.currentHp / 5));
+			for (let tick = 0; tick < ticksToApply; tick += 1) {
+				const timer = window.setTimeout(() => {
+					damagePersona(player, persona.id, 5, { label: content.playtest.burns, impactKind: "burn" });
+					burnTickTimersRef.current = burnTickTimersRef.current.filter((entry) => entry !== timer);
+					if (!burnTickTimersRef.current.length) setBurnsResolving(false);
+				}, tick * 150);
+				burnTickTimersRef.current.push(timer);
+			}
+		});
+		if (burnTickTimersRef.current.length) setBurnsResolving(true);
+		setBattleTeams((current) => {
+			if (!current) return current;
+			const next = current.map((team) => team.map((persona) => ({ ...persona, burns: [...persona.burns] }))) as BattleTeams;
+			next[player].forEach((persona) => {
+				if (persona.currentHp <= 0) persona.burns = [];
+				else persona.burns = persona.burns.map((stack) => ({ ...stack, turnsRemaining: stack.turnsRemaining - 1 })).filter((stack) => stack.turnsRemaining > 0);
+			});
+			return next;
+		});
 	};
 
 	const spendTweak = (player: PlayerIndex, amount: number) => {
-		if (tweakPools[player] < amount) return false;
-		setTweakPools((current) => {
-			const next: [number, number] = [...current];
-			next[player] -= amount;
-			return next;
-		});
+		if (liveTweak.current[player] < amount) return false;
+		gainTweak(player, -amount);
 		return true;
+	};
+
+	const usesSheetCosts = (id: string) => hasPersonaKit(id) || id === "jesus" || id === "victor";
+	const abilityCost = (persona: BattlePersona, ability: BattleAbility, turn: number) => {
+		const variableBet = persona.id === "fred" && ability === "ability1";
+		const sheet = content.personas.find((entry) => entry.id === persona.id);
+		const base = variableBet ? 1 : usesSheetCosts(persona.id) && sheet ? Number(getAbilityCost(sheet, ability)) || 0 : 0;
+		return effectiveCost(base, persona.kit, ability, turn, variableBet);
+	};
+
+	// Wait for any dice or choice overlay opened by the ability to clear.
+	useEffect(() => {
+		if (hasCombatModal || !pendingReset.current) return;
+		const { source, price } = pendingReset.current;
+		pendingReset.current = null;
+		showCombatImpact(source.player, source.personaId, price, "tweak", "RESET");
+	});
+
+	const payAbilityCost = (source: Combatant, price: number, resetChance: number) => {
+		if (!spendTweak(source.player, price)) return false;
+		if (price > 0 && resetChance > 0 && rollChance(resetChance)) {
+			gainTweak(source.player, price);
+			pendingReset.current = { source, price };
+		}
+		return true;
+	};
+
+	const payAbility = (source: Combatant, ability: BattleAbility, bet?: number) => {
+		const persona = readPersona(source);
+		const turn = turnRef.current;
+		if (!persona || source.player !== activePlayer || persona.currentHp <= 0 || persona.inert || persona.kit.stunTurns > 0) return false;
+		if (ability === "ultimate" && persona.kit.mushTurn === turn) return false;
+		const cost = abilityCost(persona, ability, turn);
+		const price = bet ?? cost;
+		if (price < cost || !payAbilityCost(source, price, persona.kit.resetChance)) return false;
+		actionsThisTurn.current += 1;
+		return true;
+	};
+
+	const chooseCombatTarget = (
+		source: Combatant,
+		scope: "opponent" | "ally" | "any",
+		resolve: (target: Combatant) => void,
+		{ required = false, attack = false, heal = false }: { required?: boolean; attack?: boolean; heal?: boolean } = {},
+	) => {
+		const tunnel = attack ? tunnelTarget(source) : undefined;
+		const prompts = content.playtest;
+		const prompt = tunnel ? replaceTokens(prompts.forcedTargetPrompt, { name: displayName(tunnel.personaId) })
+			: scope === "opponent" ? prompts.targetPrompt
+			: scope === "ally" ? prompts.healAllyPrompt
+			: heal ? prompts.healPrompt : prompts.anyTargetPrompt;
+		const allows = (target: Combatant, hp: number) => {
+			if (hp <= 0) return false;
+			if (tunnel) return target.player === tunnel.player && target.personaId === tunnel.personaId;
+			return scope === "any" || (scope === "ally" ? target.player === source.player : target.player !== source.player);
+		};
+		setOpenPlayerPanel(null);
+		setHoveredBattleTarget(null);
+		setPendingAction({ kind: "kit-target", prompt, allows, resolve, required });
+	};
+
+	const rollCombatDice = (title: string, description: string, count: number, resolve: CombatRoll["resolve"], showDamage = true) => {
+		setCombatRoll({ id: ++combatRollId.current, title, description, count, resolve, showDamage });
+	};
+
+	const setInert = (source: Combatant) => {
+		updatePersona(source, (persona) => ({ ...persona, inert: true, kit: { ...persona.kit, deathReaction: false } }));
+	};
+
+	const updateReactionDeck = (player: PlayerIndex, update: (deck: ReactionDeck) => ReactionDeck) => {
+		setReactionDecks((current) => player === 0 ? [update(current[0]), current[1]] : [current[0], update(current[1])]);
+	};
+
+	const drawReactions = (player: PlayerIndex, count: number, store: boolean) => {
+		const drawn = Math.min(count, liveReactions.current[player].remaining);
+		updateReactionDeck(player, (deck) => {
+			const slots: [boolean, boolean] = [...deck.slots];
+			let discards = deck.discards;
+			for (let index = 0; index < drawn; index += 1) {
+				const freeSlot = slots.indexOf(false);
+				if (store && freeSlot >= 0) slots[freeSlot] = true;
+				else discards += 1;
+			}
+			return { ...deck, slots, remaining: deck.remaining - drawn, discards };
+		});
+		return drawn;
+	};
+
+	const playCig = (player: PlayerIndex, slot: number) => {
+		const deck = liveReactions.current[player];
+		const turn = turnRef.current;
+		if (!deck.slots[slot] || liveTweak.current[player] < 1 || (player !== activePlayer && deck.usedOnTurn === turn)) return;
+		const source = { player, personaId: "" };
+		chooseCombatTarget(source, "any", (target) => {
+			if (!liveReactions.current[player].slots[slot] || !spendTweak(player, 1)) return;
+			updateReactionDeck(player, (current) => {
+				const slots: [boolean, boolean] = [...current.slots];
+				slots[slot] = false;
+				return { ...current, slots, discards: current.discards + 1, usedOnTurn: turn };
+			});
+			if (target.personaId !== "jad") healPersona(target, 20);
+		}, { heal: true });
+	};
+
+	const runTurnStart = (player: PlayerIndex) => {
+		const turn = turnRef.current;
+		for (const side of [0, 1] as const) {
+			for (const persona of liveTeams.current?.[side] ?? []) {
+				const target = { player: side, personaId: persona.id };
+				if (persona.id === "samuel" && persona.currentHp === 0 && persona.kit.revivalTurn === turn) reviveSamuel(target);
+				if (side !== player || persona.currentHp === 0 || persona.inert) continue;
+				if (persona.id === "xi") updateKit(target, (kit) => ({ ...kit, credits: kit.credits + 10 }));
+				if (persona.id === "paul") healPersona(target, 15);
+			}
+		}
+	};
+
+	const samuelCoin = (source: Combatant, target: Combatant, previousHeads = false) => {
+		const boosted = readPersona(source)?.kit.mushTurn === turnRef.current;
+		setCombatChoice({
+			title: abilityName("samuel", "ability2"),
+			description: previousHeads ? tr("Heads! Flip again?", "Pile ! Relancer la pièce ?") : tr("Flip a coin for the extra effect?", "Lancer une pièce pour l’effet supplémentaire ?"),
+			options: [
+				{ label: tr("Stop", "Arrêter"), choose: () => {} },
+				{ label: tr("Flip coin", "Lancer la pièce"), choose: () => {
+					if (rollChance(0.5)) {
+						attackTarget(source, target, boosted ? 20 : 40);
+						if (boosted && (readPersona(target)?.currentHp ?? 0) > 0) samuelCoin(source, target, true);
+					} else damagePersona(source.player, source.personaId, 20, { bypassImmunity: true, label: tr("Tails", "Face") });
+				} },
+			],
+		});
+	};
+
+	const changeAbilityCost = (target: Combatant, ability: BattleAbility, change: number) => {
+		updateKit(target, (kit) => ({ ...kit, costChanges: { ...kit.costChanges, [ability]: kit.costChanges[ability] + change } }));
+	};
+
+	const requestKitAbility = (source: Combatant, ability: "ability1" | "ability2") => {
+		setOpenPlayerPanel(null);
+		const title = abilityName(source.personaId, ability);
+		const first = ability === "ability1";
+		const opponent = opponentOf(source.player);
+		const pick = (scope: "opponent" | "any", resolve: (target: Combatant) => void, attack = true) => chooseCombatTarget(source, scope, resolve, { attack });
+		const commit = (bet?: number) => payAbility(source, ability, bet);
+		const cards = livingTeam(opponent);
+		switch (source.personaId) {
+			case "xi":
+				if (!cards.length) return;
+				pick("opponent", (target) => {
+					if (!commit()) return;
+					if (first) attackTarget(source, target, 10);
+					else rollCombatDice(title, tr("Heal Xi by the HP her target loses.", "Xi récupère autant de PV que la cible en perd."), 4, ({ total }) => {
+						healPersona(source, attackTarget(source, target, total));
+					});
+				});
+				break;
+			case "fred":
+				if (!first) {
+					pick("any", (target) => {
+						if (!commit()) return;
+						attackTarget(source, target, Math.floor(Math.random() * 90) + 1);
+					});
+					break;
+				}
+				if (cards.length) {
+					const fred = readPersona(source);
+					if (!fred) return;
+					const min = abilityCost(fred, ability, turnRef.current);
+					setCombatRange({
+						title, min, max: liveTweak.current[source.player], label: content.ui.tweak,
+						description: tr("Roll 4 dice at the minimum bet. Each extra Tweak adds 2 dice.", "Lancez 4 dés à la mise minimale. Chaque Tweak supplémentaire ajoute 2 dés."),
+						confirm: (bet) => {
+							if (!commit(bet)) return;
+							rollCombatDice(title, tr("One random opposing Persona takes the total.", "Une Persona adverse aléatoire subit le total."), 4 + 2 * (bet - min), ({ total }) => {
+								const targets = livingTeam(opponent);
+								const target = targets[Math.floor(Math.random() * targets.length)];
+								if (!target) return;
+								attackTarget(source, target, total);
+							});
+						},
+					});
+				}
+				break;
+			case "charbel":
+				if (first) {
+					if (!commit()) break;
+					for (const ally of livingTeam(source.player)) {
+						updateKit(ally, (kit) => ({ ...kit, attackBonusPercent: kit.attackBonusPercent + 20 }));
+					}
+				} else if (commit()) {
+					rollCombatDice(title, tr("Choose which die to use for the attack.", "Choisissez le dé à utiliser pour l’attaque."), 2, ({ rolls }) => {
+						setCombatChoice({
+							title,
+							options: rolls.map((die, index) => ({
+								label: `${tr("Die", "Dé")} ${index + 1} · ${die * 10} / ${rolls[1 - index] * 10} ${tr("self damage", "dégâts à soi")}`,
+								choose: () => chooseCombatTarget(source, "any", (target) => {
+									attackTarget(source, target, die * 10);
+									damagePersona(source.player, source.personaId, rolls[1 - index] * 10, { bypassImmunity: true });
+								}, { attack: true, required: true }),
+							})),
+						});
+					}, false);
+				}
+				break;
+			case "tom":
+				if (first) {
+					if (!cards.length || !commit()) break;
+					cards.forEach((target) => {
+						const critical = rollChance(0.25);
+						damagePersona(target.player, target.personaId, critical ? 70 : 35, { source, label: critical ? tr("Critical", "Critique") : undefined });
+					});
+				} else if (cards.length) pick("opponent", (target) => {
+					setCombatChoice({
+						title, description: tr("Choose an ability to increase its cost by 1 Tweak.", "Choisissez une capacité dont le coût augmente de 1 Tweak."),
+						options: [
+							...battleAbilities.map((which) => ({ label: abilityName(target.personaId, which), choose: () => {
+								if (commit()) changeAbilityCost(target, which, 1);
+							} })),
+							{ label: content.playtest.cancel, choose: () => {} },
+						],
+					});
+				}, false);
+				break;
+			case "samuel":
+				if (!first && !cards.length) return;
+				pick(first ? "any" : "opponent", (target) => {
+					if (!commit()) return;
+					const sam = readPersona(source);
+					if (!sam) return;
+					if (!first) {
+						attackTarget(source, target, 20);
+						if ((readPersona(source)?.currentHp ?? 0) > 0) samuelCoin(source, target);
+						return;
+					}
+					const boosted = sam.kit.mushTurn === turnRef.current;
+					updateKit(source, (kit) => ({ ...kit, mathUses: kit.mathUses + 1, mushMathUses: kit.mushMathUses + Number(boosted) }));
+					const dealt = attackTarget(source, target, (sam.kit.mathUses + 1) * 5);
+					if (boosted && sam.kit.mushMathUses > 0) damagePersona(source.player, source.personaId, dealt * 2, { bypassImmunity: true });
+				});
+				break;
+			case "paul":
+				if (!commit()) break;
+				if (first) {
+					damageTeam(opponent, 15, source);
+					drawReactions(opponent, 1, false);
+				} else updateKit(source, (kit) => ({
+					...kit, tunnelTurn: turnRef.current + 1,
+					costChanges: { ...kit.costChanges, ability2: kit.costChanges.ability2 + 1 },
+				}));
+				break;
+		}
+	};
+
+	const resolveKitUltimate = (source: Combatant, fromDeath = false) => {
+		const acting = readPersona(source);
+		if (!acting || acting.inert || acting.kit.cigKingUsed) return;
+		if (fromDeath) {
+			if (!acting.kit.deathReaction || (source.personaId !== "paul" && source.personaId !== "xi")) return;
+			if (!payAbilityCost(source, abilityCost(acting, "ultimate", turnRef.current), acting.kit.resetChance)) return;
+			updateKit(source, (kit) => ({ ...kit, deathReaction: false }));
+		} else if (!payAbility(source, "ultimate")) return;
+
+		const title = abilityName(source.personaId, "ultimate");
+		const opponent = opponentOf(source.player);
+		const ally = livingTeam(source.player).find((target) => target.personaId !== source.personaId);
+		switch (source.personaId) {
+			case "xi": {
+				const credits = acting.kit.credits;
+				const canDamage = livingTeam(opponent).length > 0;
+				const canHeal = livingTeam(source.player).length > 0;
+				const applyCredits = (damage: number) => {
+					const healing = credits - damage;
+					updateKit(source, (kit) => ({ ...kit, credits: 0 }));
+					const spendHealing = () => {
+						if (healing > 0 && canHeal) chooseCombatTarget(source, "ally", (target) => {
+							healPersona(target, healing);
+							setInert(source);
+						}, { required: true });
+						else setInert(source);
+					};
+					if (damage > 0 && canDamage) chooseCombatTarget(source, "opponent", (target) => {
+						attackTarget(source, target, damage);
+						spendHealing();
+					}, { required: true, attack: true });
+					else spendHealing();
+				};
+				if (canDamage && canHeal) setCombatRange({
+					title, min: 0, max: credits, label: tr("Damage credits", "Crédits de dégâts"),
+					description: tr(`Split ${credits} credits between damage and healing. Unassigned damage credits are used for healing.`, `Répartissez ${credits} crédits entre dégâts et soins. Les crédits restants sont utilisés pour les soins.`),
+					confirm: applyCredits,
+					required: true,
+				});
+				else applyCredits(canDamage ? credits : 0);
+				break;
+			}
+			case "fred": {
+				if (ally) updateKit(ally, (kit) => ({ ...kit, resetChance: 0.25 }));
+				const attack = () => {
+					if (!livingTeam(opponent).length) {
+						setInert(source);
+						return;
+					}
+					rollCombatDice(title, tr("Both opponents take the total. This attack has a 75% chance of repeating.", "Les deux adversaires subissent le total. Cette attaque a 75 % de chances de se répéter."), 6, ({ total }) => {
+						damageTeam(opponent, total, source);
+						if (livingTeam(opponent).length && rollChance(0.75)) attack();
+						else setInert(source);
+					});
+				};
+				attack();
+				break;
+			}
+			case "charbel": {
+				setBattleObjects([[null, null, null], [null, null, null]]);
+				setTenacityBindings([null, null]);
+				for (const side of [0, 1] as const) updateReactionDeck(side, (deck) => ({
+					...deck, slots: [false, false], discards: deck.discards + deck.slots.filter(Boolean).length,
+				}));
+				const targets = [...livingTeam(opponent), ...livingTeam(source.player)];
+				const resolveNext = (index: number) => {
+					const target = targets[index];
+					if (!target) {
+						setInert(source);
+						return;
+					}
+					const highest = target.player === opponent;
+					rollCombatDice(`${title} · ${displayName(target.personaId)}`, highest
+						? tr("The higher die deals 20 damage per pip.", "Le dé le plus élevé inflige 20 dégâts par point.")
+						: tr("The lower die deals 20 damage per pip.", "Le dé le plus bas inflige 20 dégâts par point."),
+					2, ({ rolls }) => {
+						const value = highest ? Math.max(...rolls) : Math.min(...rolls);
+						damagePersona(target.player, target.personaId, 20 * value, { source, effect: true });
+						resolveNext(index + 1);
+					}, false);
+				};
+				resolveNext(0);
+				break;
+			}
+			case "tom": {
+				const critical = rollChance(0.25);
+				damageTeam(opponent, critical ? 80 : 40, source, critical ? tr("Critical", "Critique") : undefined);
+				for (const persona of liveTeams.current?.[opponent] ?? []) {
+					for (const ability of battleAbilities) changeAbilityCost({ player: opponent, personaId: persona.id }, ability, 2);
+				}
+				const partner = ally && readPersona(ally);
+				if (ally && partner) {
+					for (const ability of battleAbilities) {
+						if (abilityCost(partner, ability, turnRef.current) > 1) changeAbilityCost(ally, ability, -1);
+					}
+				}
+				setInert(source);
+				break;
+			}
+			case "samuel":
+				updateKit(source, (kit) => ({ ...kit, mushTurn: turnRef.current, mushMathUses: 0 }));
+				break;
+			case "paul": {
+				updatePersona(source, (current) => ({
+					...current,
+					currentHp: 100,
+					damageTrailHp: 100,
+					kit: { ...current.kit, cigKingUsed: true },
+				}));
+				const change = 100 - acting.currentHp;
+				if (change !== 0) showCombatImpact(source.player, source.personaId, Math.abs(change), change > 0 ? "heal" : "damage", title);
+				const drawn = drawReactions(source.player, 2, false);
+				const playNext = (remaining: number) => {
+					if (remaining === 0) return;
+					chooseCombatTarget(source, "any", (target) => {
+						if (target.personaId !== "jad") healPersona(target, 20);
+						playNext(remaining - 1);
+					}, { required: true, heal: true });
+				};
+				playNext(drawn);
+				break;
+			}
+		}
+	};
+
+	// Grape is needed as an actual attack source for Xi's elimination reaction.
+	const resolveGrape = (source: Combatant) => {
+		if (!payAbility(source, "ultimate")) return;
+		for (const side of [0, 1] as const) {
+			for (const target of livingTeam(side)) {
+				const persona = readPersona(target);
+				if (target.personaId === "xi" && persona) {
+					damagePersona(side, "xi", persona.currentHp, { source, grape: true, bypassImmunity: true });
+				} else if (side !== source.player) updateKit(target, (kit) => ({ ...kit, stunTurns: Math.max(kit.stunTurns, 2) }));
+				else if (target.personaId !== source.personaId) damagePersona(side, target.personaId, 60, { source });
+			}
+		}
+		setInert(source);
 	};
 
 	const getJesusRolledTarget = (roll: number, player: PlayerIndex, sourcePersonaId: string) => {
@@ -853,40 +1492,14 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		return target ? { player: opponent, persona: target } : null;
 	};
 
-	const calculateJesusRollDamage = (rollState: NonNullable<JesusRoll>, roll: number) => {
-		const intendedDamage = (rollState.ultimateActive && roll === 6 ? 70 : 35) + rollState.bonusDamage;
-		if (rollState.ultimateActive && roll === 6) {
-			const opponent: PlayerIndex = rollState.player === 0 ? 1 : 0;
-			return battleTeams?.[opponent].some((persona) => persona.currentHp > 0) ? intendedDamage : 0;
-		}
-		const target = getJesusRolledTarget(roll, rollState.player, rollState.sourcePersonaId);
-		return target?.persona.currentHp && target.persona.currentHp > 0 ? intendedDamage : 0;
-	};
-
-	const launchJesusRoll = (player: PlayerIndex, sourcePersonaId: string, bonusDamage: number) => {
-		if (!spendTweak(player, 3)) return;
-		if (bonusDamage > 0) damagePersona(player, sourcePersonaId, bonusDamage, { bypassImmunity: true });
-		setJesusPassiveChoice(null);
-		setJesusRoll({ player, sourcePersonaId, bonusDamage, ultimateActive: Boolean(jesusUltimateRef.current[`${player}:${sourcePersonaId}`]), result: null });
-	};
-
-	const requestJesusAbilityOne = (player: PlayerIndex, source: BattlePersona) => {
-		if (tweakPools[player] < 3) return;
-		setPendingAction(null);
-		setOpenPlayerPanel(null);
-		if (source.currentHp < source.maxHp / 2) setJesusPassiveChoice({ player, sourcePersonaId: source.id });
-		else launchJesusRoll(player, source.id, 0);
-	};
-
-	const resolveJesusRoll = (rollState: NonNullable<JesusRoll>) => {
-		const roll = rollState.result?.rolls[0];
-		if (!roll) return;
-		const intendedDamage = (rollState.ultimateActive && roll === 6 ? 70 : 35) + rollState.bonusDamage;
-		if (rollState.ultimateActive && roll === 6) {
-			const opponent: PlayerIndex = rollState.player === 0 ? 1 : 0;
+	const resolveJesusGamblingPower = (player: PlayerIndex, sourcePersonaId: string, bonusDamage: number, roll: number, ultimateActive: boolean) => {
+		const source = { player, personaId: sourcePersonaId };
+		const intendedDamage = (ultimateActive && roll === 6 ? 70 : 35) + bonusDamage;
+		if (ultimateActive && roll === 6) {
+			const opponent: PlayerIndex = player === 0 ? 1 : 0;
 			const livingTargets = battleTeams?.[opponent].filter((persona) => persona.currentHp > 0) ?? [];
 			if (livingTargets.length > 0) {
-				setPendingAction({ kind: "jesus-six", sourcePlayer: rollState.player, sourcePersonaId: rollState.sourcePersonaId, damage: intendedDamage });
+				chooseCombatTarget(source, "opponent", (target) => attackTarget(source, target, intendedDamage), { attack: true });
 				return;
 			}
 			const missedTarget = battleTeams?.[opponent][1];
@@ -894,17 +1507,38 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			return;
 		}
 
-		const target = getJesusRolledTarget(roll, rollState.player, rollState.sourcePersonaId);
+		const tunnel = tunnelTarget(source);
+		if (tunnel) {
+			attackTarget(source, tunnel, intendedDamage);
+			return;
+		}
+		const target = getJesusRolledTarget(roll, player, sourcePersonaId);
 		if (!target) return;
 		if (target.persona.currentHp <= 0) {
 			showCombatImpact(target.player, target.persona.id, intendedDamage, "miss", content.playtest.miss);
 			return;
 		}
-		damagePersona(target.player, target.persona.id, intendedDamage);
+		attackTarget(source, { player: target.player, personaId: target.persona.id }, intendedDamage);
+	};
+
+	const executeJesusGamblingPower = (player: PlayerIndex, sourcePersonaId: string, bonusDamage: number) => {
+		if (!payAbility({ player, personaId: sourcePersonaId }, "ability1")) return;
+		if (bonusDamage > 0) damagePersona(player, sourcePersonaId, bonusDamage, { bypassImmunity: true });
+		setJesusPassiveChoice(null);
+		const hiddenRoll = rollHiddenD6();
+		resolveJesusGamblingPower(player, sourcePersonaId, bonusDamage, hiddenRoll, Boolean(jesusUltimateRef.current[`${player}:${sourcePersonaId}`]));
+	};
+
+	const requestJesusAbilityOne = (player: PlayerIndex, source: BattlePersona) => {
+		if (liveTweak.current[player] < abilityCost(source, "ability1", turnRef.current)) return;
+		setPendingAction(null);
+		setOpenPlayerPanel(null);
+		if (source.currentHp < source.maxHp / 2) setJesusPassiveChoice({ player, sourcePersonaId: source.id });
+		else executeJesusGamblingPower(player, source.id, 0);
 	};
 
 	const requestJesusAbilityTwo = (player: PlayerIndex, source: BattlePersona) => {
-		if (!spendTweak(player, 8)) return;
+		if (!payAbility({ player, personaId: source.id }, "ability2")) return;
 		const opponent: PlayerIndex = player === 0 ? 1 : 0;
 		damagePersona(player, source.id, 20, { bypassImmunity: true });
 		setPendingAction({ kind: "destroy-object", sourcePlayer: player, targetPlayer: opponent });
@@ -915,21 +1549,75 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		if (pendingAction?.kind !== "destroy-object" || pendingAction.targetPlayer !== player) return;
 		const objectId = battleObjects[player][slot];
 		if (!objectId) return;
-		setBattleObjects((current) => {
-			const next = current.map((slots) => [...slots]) as BattleObjects;
-			next[player][slot] = null;
-			return next;
-		});
-		if (objectId === "tenacity") {
-			setTenacityBindings((current) => {
-				const next: [string | null, string | null] = [...current];
-				next[player] = null;
-				return next;
-			});
-		}
+		destroyObjectAt(player, slot);
 		setPendingAction(null);
 		setOpenPlayerPanel(null);
 	};
+
+	const requestVictorAbilityOne = (player: PlayerIndex, source: BattlePersona) => {
+		if (!payAbility({ player, personaId: source.id }, "ability1")) return;
+		const victor = { player, personaId: source.id };
+		chooseCombatTarget(victor, "any", (target) => {
+			attackTarget(victor, target, 15);
+			applyBurns(target.player, target.personaId, 3);
+		}, { attack: true });
+	};
+
+	const requestVictorAbilityTwo = (player: PlayerIndex, source: BattlePersona) => {
+		if (!payAbility({ player, personaId: source.id }, "ability2")) return;
+		setPendingAction(null);
+		setOpenPlayerPanel(null);
+		setVictorRoll({ player, sourcePersonaId: source.id, result: null });
+	};
+
+	const resolveVictorRoll = (rollState: NonNullable<VictorRoll>) => {
+		if (!rollState.result) return;
+		const opponent: PlayerIndex = rollState.player === 0 ? 1 : 0;
+		battleTeams?.[opponent].forEach((target) => {
+			if (target.currentHp <= 0) return;
+			damagePersona(opponent, target.id, rollState.result!.total, { source: { player: rollState.player, personaId: rollState.sourcePersonaId } });
+			applyBurns(opponent, target.id, 2);
+		});
+	};
+
+	const resolveVictorUltimate = (player: PlayerIndex, sourcePersonaId: string) => {
+		if (!battleTeams) return;
+		const opponent: PlayerIndex = player === 0 ? 1 : 0;
+		const targets = [
+			...battleTeams[opponent].map((persona) => ({ player: opponent, persona })),
+			...battleTeams[player].filter((persona) => persona.id !== sourcePersonaId).map((persona) => ({ player, persona })),
+		];
+		let killedAtLeastOne = false;
+
+		targets.forEach((target) => {
+			if (target.persona.currentHp <= 0) return;
+			const damage = 30 + getBurnCount(target.persona) * 10;
+			const appliedDamage = damagePersona(target.player, target.persona.id, damage, { source: { player, personaId: sourcePersonaId } });
+			if (appliedDamage >= target.persona.currentHp) killedAtLeastOne = true;
+		});
+
+		setBattleObjects((current) => {
+			const next = current.map((slots) => [...slots]) as BattleObjects;
+			next[player] = [null, null, null];
+			return next;
+		});
+		setTenacityBindings((current) => {
+			const next: [string | null, string | null] = [...current];
+			next[player] = null;
+			return next;
+		});
+		setBattleTeams((current) => {
+			if (!current) return current;
+		const next = current.map((team) => team.map((persona) => ({ ...persona, burns: [] }))) as unknown as BattleTeams;
+			const victor = next[player].find((persona) => persona.id === sourcePersonaId);
+			if (victor) victor.inert = !killedAtLeastOne;
+			return next;
+		});
+	};
+
+	const resolvePlaceholderHit = useEffectEvent((source: Combatant, target: Combatant) => {
+		if ((readPersona(target)?.currentHp ?? 0) > 0 && payAbility(source, "ability1")) attackTarget(source, target, 25);
+	});
 
 	const beginTargetingDrag = (event: ReactPointerEvent<HTMLButtonElement>, sourcePlayer: PlayerIndex, sourcePersonaId: string) => {
 		if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -988,7 +1676,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				window.setTimeout(() => {
 					suppressTargetClickRef.current = false;
 				}, 0);
-				if (target) damagePersona(target.player, target.personaId, 25);
+				if (target) resolvePlaceholderHit({ player: drag.sourcePlayer, personaId: drag.sourcePersonaId }, target);
 				setPendingAction(null);
 			}
 			targetingDragRef.current = null;
@@ -1007,11 +1695,12 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	}, []);
 
 	const resolvePersonaSelection = (player: PlayerIndex, personaId: string) => {
-		if (pendingAction?.kind === "damage") {
-			if (player === pendingAction.sourcePlayer) return;
-			damagePersona(player, personaId, 25);
-			setHoveredBattleTarget(null);
+		const selectedTarget = { player, personaId };
+		if (pendingAction?.kind === "kit-target") {
+			if (!pendingAction.allows(selectedTarget, readPersona(selectedTarget)?.currentHp ?? 0)) return;
 			setPendingAction(null);
+			setHoveredBattleTarget(null);
+			pendingAction.resolve(selectedTarget);
 			return;
 		}
 		if (pendingAction?.kind === "bind-tenacity") {
@@ -1024,43 +1713,54 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			setPendingAction(null);
 			return;
 		}
-		if (pendingAction?.kind === "jesus-six") {
-			if (player === pendingAction.sourcePlayer) return;
-			const target = battleTeams?.[player].find((persona) => persona.id === personaId);
-			if (!target || target.currentHp <= 0) return;
-			damagePersona(player, personaId, pendingAction.damage);
-			setHoveredBattleTarget(null);
-			setPendingAction(null);
-			return;
-		}
 		setSelectedPersonaId(personaId);
 	};
 
-	const requestUltimate = (player: PlayerIndex, source: BattlePersona, persona: Persona) => {
+	const requestUltimate = (source: Combatant) => {
 		setPendingAction(null);
 		setOpenPlayerPanel(null);
-		setPendingUltimate({ player, sourcePersonaId: source.id, personaName: persona.name });
+		setPendingUltimate(source);
 	};
 
 	const confirmUltimate = () => {
 		if (!pendingUltimate) return;
-		const isJesus = pendingUltimate.sourcePersonaId === "jesus";
-		if (isJesus) {
-			jesusUltimateRef.current[`${pendingUltimate.player}:${pendingUltimate.sourcePersonaId}`] = {
+		const source = pendingUltimate;
+		setPendingUltimate(null);
+		setDiceRollOpen(false);
+		if (hasPersonaKit(source.personaId)) {
+			resolveKitUltimate(source);
+			return;
+		}
+		if (source.personaId === "jad") {
+			resolveGrape(source);
+			return;
+		}
+		if (!payAbility(source, "ultimate")) return;
+		if (source.personaId === "jesus") {
+			const ultimateKey = `${source.player}:${source.personaId}`;
+			jesusUltimateRef.current[ultimateKey] = {
+				...source,
 				protectedTurnsRemaining: 5,
 				immuneThisTurn: false,
 				pendingStart: true,
 			};
-		} else damageTeam(pendingUltimate.player === 0 ? 1 : 0, 40);
-		setBattleTeams((current) => {
-			if (!current) return current;
-			const next = current.map((team) => team.map((entry) => ({ ...entry }))) as BattleTeams;
-			const actingPersona = next[pendingUltimate.player].find((entry) => entry.id === pendingUltimate.sourcePersonaId);
-			if (actingPersona) actingPersona.inert = true;
-			return next;
-		});
-		setPendingUltimate(null);
-		setDiceRollOpen(false);
+			setActiveJesusUltimates((current) => ({ ...current, [ultimateKey]: true }));
+		} else if (source.personaId === "victor") resolveVictorUltimate(source.player, source.personaId);
+		else {
+			damageTeam(opponentOf(source.player), 40, source);
+			setBattleTeams((current) => {
+				if (!current) return current;
+				const next = current.map((team) => team.map((entry) => ({ ...entry }))) as BattleTeams;
+				const actingPersona = next[source.player].find((entry) => entry.id === source.personaId);
+				if (actingPersona) actingPersona.inert = true;
+				return next;
+			});
+		}
+	};
+
+	const requestMainMenu = () => {
+		setSettingsMenuOpen(false);
+		leaveMatchRef.current?.showModal();
 	};
 
 	const resetBattle = () => {
@@ -1078,15 +1778,25 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setBattleTeams(null);
 		setTweakPools([0, 0]);
 		setOpenPlayerPanel(null);
-		setSelectedReactionSlot(null);
+		setReactionDecks([createReactionDeck(), createReactionDeck()]);
+		setCombatChoice(null);
+		setCombatRange(null);
+		setCombatRoll(null);
+		setBurnsResolving(false);
+		setDiceRollOpen(false);
 		setPendingAction(null);
 		setJesusPassiveChoice(null);
-		setJesusRoll(null);
+		setVictorRoll(null);
+		setActiveJesusUltimates({});
 		setBattleObjects(createBattleObjects());
 		setCombatImpacts([]);
+		pendingReset.current = null;
 		combatImpactTimersRef.current.forEach((timer) => window.clearTimeout(timer));
 		combatImpactTimersRef.current = [];
+		burnTickTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+		burnTickTimersRef.current = [];
 		jesusUltimateRef.current = {};
+		burnSequenceRef.current = 0;
 		setSettingsMenuOpen(false);
 		setPendingUltimate(null);
 		targetingDragRef.current = null;
@@ -1141,8 +1851,19 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	};
 
 	const endTurn = () => {
-		const nextPlayer: PlayerIndex = activePlayer === 0 ? 1 : 0;
-		const generatedTweak = selectedTeams[nextPlayer].reduce((total, personaId) => total + (Number(content.personas.find((persona) => persona.id === personaId)?.tweak) || 0), 0);
+		if (boardLocked || (pendingAction?.kind === "kit-target" && pendingAction.required)) return;
+		const nextPlayer = opponentOf(activePlayer);
+		drawReactions(activePlayer, actionsThisTurn.current ? 1 : 2, true);
+		actionsThisTurn.current = 0;
+		for (const persona of liveTeams.current?.[activePlayer] ?? []) {
+			const target = { player: activePlayer, personaId: persona.id };
+			if (persona.kit.mushTurn === turnRef.current) setInert(target);
+			if (persona.kit.attackBonusPercent) updateKit(target, (kit) => ({ ...kit, attackBonusPercent: 0 }));
+			if (persona.kit.stunTurns > 0) updateKit(target, (kit) => ({ ...kit, stunTurns: kit.stunTurns - 1 }));
+		}
+		turnRef.current += 1;
+		runTurnStart(nextPlayer);
+		const generatedTweak = livingTeam(nextPlayer).reduce((total, { personaId }) => total + (Number(content.personas.find((persona) => persona.id === personaId)?.tweak) || 0), 0);
 		animateTweakGain(nextPlayer);
 		setTweakPools((current) => {
 			const next: [number, number] = [...current];
@@ -1157,29 +1878,54 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				jesusUltimateRef.current[key] = { ...state, pendingStart: false, immuneThisTurn: Math.random() < 0.5 };
 				return;
 			}
-			if (state.protectedTurnsRemaining <= 1) delete jesusUltimateRef.current[key];
-			else jesusUltimateRef.current[key] = { ...state, protectedTurnsRemaining: state.protectedTurnsRemaining - 1, immuneThisTurn: Math.random() < 0.5 };
+			const completedJesusTurn = activePlayer === state.player;
+			const turnsRemaining = completedJesusTurn ? state.protectedTurnsRemaining - 1 : state.protectedTurnsRemaining;
+			if (turnsRemaining <= 0) {
+				delete jesusUltimateRef.current[key];
+				setActiveJesusUltimates((current) => {
+					const next = { ...current };
+					delete next[key];
+					return next;
+				});
+				setBattleTeams((current) => {
+					if (!current) return current;
+					const next = current.map((team) => team.map((persona) => ({ ...persona }))) as BattleTeams;
+					const jesus = next[state.player].find((persona) => persona.id === state.personaId);
+					if (jesus) jesus.inert = true;
+					return next;
+				});
+			} else jesusUltimateRef.current[key] = { ...state, protectedTurnsRemaining: turnsRemaining, immuneThisTurn: Math.random() < 0.5 };
 		});
+		tickBurns(nextPlayer);
 		targetingDragRef.current = null;
 		setTargetingDrag(null);
 		setActivePlayer(nextPlayer);
-		setTurnNumber((current) => current + 1);
+		setTurnNumber(turnRef.current);
 	};
+
+	const reactionPersona = deathReaction && battleTeams?.[deathReaction.player].find((persona) => persona.id === deathReaction.personaId);
+	const deathReactionCost = reactionPersona ? abilityCost(reactionPersona, "ultimate", turnNumber) : 0;
+	const rollLabels = (title: string, description: string, close: string) => ({
+		title, description, close,
+		diceCount: content.playtest.diceCount, decreaseDice: content.playtest.decreaseDice, increaseDice: content.playtest.increaseDice,
+		rollDice: content.playtest.rollDice, rolling: content.playtest.rollingDice, rollAgain: content.playtest.rollAgain,
+		total: content.playtest.diceTotal, damage: tr("Base damage", "Dégâts de base"),
+	});
 
 	return (
 		<div className={`page-view play-view screen-enter${phase === "battle" ? " is-battle-active" : ""}`}>
 			<ScreenHeader
-				onMenu={onMenu}
+				onMenu={phase === "battle" ? requestMainMenu : onMenu}
 				content={content}
 				language={language}
 				onLanguageChange={onLanguageChange}
 				musicMuted={musicMuted}
 				onMusicToggle={onMusicToggle}
 				collapsible={phase === "battle"}
+				centerContent={phase === "battle" && <>{replaceTokens(content.playtest.turn, { turn: turnNumber })} · {activeTurnLabel}</>}
 				extraAction={phase === "battle" ? { label: content.playtest.resetMatch, onClick: resetBattle } : undefined}
 				menuOpen={phase === "battle" ? settingsMenuOpen : undefined}
 				onMenuOpenChange={setSettingsMenuOpen}
-				hideMenuToggle={phase === "battle"}
 			/>
 
 			{phase === "setup" ? (
@@ -1293,7 +2039,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					<header className="battle-status-bar">
 						<div>
 							<span>{replaceTokens(content.playtest.turn, { turn: turnNumber })}</span>
-							<strong>{replaceTokens(content.playtest.activeTurn, { player: playerLabels[activePlayer] })}</strong>
+							<strong>{activeTurnLabel}</strong>
 						</div>
 						<span className="unlimited-time">{content.playtest.unlimitedTime}</span>
 						<button type="button" onClick={resetBattle}>
@@ -1302,31 +2048,28 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					</header>
 
 					{pendingAction && (
-						<div className="battle-action-prompt" role="status">
-							<span>
-								{pendingAction.kind === "damage"
-									? replaceTokens(content.playtest.targetPrompt, { name: content.personas.find((persona) => persona.id === pendingAction.sourcePersonaId)?.name ?? "" })
-									: pendingAction.kind === "bind-tenacity"
-										? replaceTokens(content.playtest.bindPrompt, { player: playerLabels[pendingAction.player] })
-										: pendingAction.kind === "destroy-object"
-											? replaceTokens(content.playtest.jesusDestroyPrompt, { player: playerLabels[pendingAction.targetPlayer] })
-											: replaceTokens(content.playtest.jesusChooseTarget, { name: content.personas.find((persona) => persona.id === pendingAction.sourcePersonaId)?.name ?? "" })}
+						<div className="battle-action-prompt">
+							<span id="battle-target-instruction" role="status">
+								{pendingAction.kind === "kit-target" ? pendingAction.prompt
+									: pendingAction.kind === "bind-tenacity" ? replaceTokens(content.playtest.bindPrompt, { player: playerLabels[pendingAction.player] })
+									: content.playtest.jesusDestroyPrompt}
 							</span>
-							<button type="button" onClick={() => setPendingAction(null)}>
-								{content.playtest.cancel}
-							</button>
+							{(pendingAction.kind !== "kit-target" || !pendingAction.required) && (
+								<button type="button" onClick={() => setPendingAction(null)}>
+									{content.playtest.cancel}
+								</button>
+							)}
 						</div>
 					)}
 
 					<div className="battlefield">
-						{([1, 0] as PlayerIndex[]).map((player, zoneIndex) => {
+						{([0, 1] as PlayerIndex[]).map((player) => {
 							const opposingPlayer: PlayerIndex = player === 0 ? 1 : 0;
 							return (
-								<Fragment key={player}>
-									<section className={`battle-team-zone is-player-${player + 1}${activePlayer === player ? " is-active" : ""}`}>
+									<section key={player} className={`battle-team-zone is-player-${player + 1}${activePlayer === player ? " is-active" : ""}`}>
 									<header className="battle-team-heading">
 										<div className="battle-player-label">
-											<span>{playerLabels[player]}</span>
+											<span>{activePlayer === player ? activeTurnLabel : playerLabels[player]}</span>
 										</div>
 										<div className="battle-nav-actions">
 											<button
@@ -1362,18 +2105,21 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 											<strong>{tweakPools[player]}</strong>
 										</div>
 										<div className={`battle-card-drawer battle-reaction-rack${openPlayerPanel?.player === player && openPlayerPanel.kind === "reactions" ? " is-open" : ""}`} id={`reaction-rack-${player}`}>
-											<strong className="battle-drawer-title">{content.playtest.reactions}</strong>
+											<strong className="battle-drawer-title">
+												{content.playtest.reactions} · {tr("Deck", "Deck")} {reactionDecks[player].remaining} · {tr("Discard", "Défausse")} {reactionDecks[player].discards}
+											</strong>
 											<div className="battle-drawer-slots">
-												{[0, 1].map((slot) => (
+												{reactionDecks[player].slots.map((filled, slot) => (
 													<button
-														className={`battle-reaction-slot${selectedReactionSlot?.player === player && selectedReactionSlot.slot === slot ? " is-selected" : ""}`}
+														className={`battle-reaction-slot${filled ? " is-filled" : ""}`}
 														type="button"
-														title={content.playtest.emptyReaction}
-														aria-label={`${content.playtest.emptyReaction} ${slot + 1}`}
-														onClick={() => setSelectedReactionSlot((current) => (current?.player === player && current.slot === slot ? null : { player, slot }))}
+														title={filled ? content.bestiary.reaction.description : content.playtest.emptyReaction}
+														aria-label={filled ? content.bestiary.reaction.name : `${content.playtest.emptyReaction} ${slot + 1}`}
+														disabled={!filled || boardLocked || Boolean(pendingAction) || tweakPools[player] < 1 || (activePlayer !== player && reactionDecks[player].usedOnTurn === turnNumber)}
+														onClick={() => playCig(player, slot)}
 														key={slot}
 													>
-														{slot + 1}
+														{filled ? content.bestiary.reaction.name : slot + 1}
 													</button>
 												))}
 											</div>
@@ -1389,6 +2135,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 														<button
 															className={`battle-object-slot has-object${objectId === "tenacity" && tenacityBindings[player] ? " is-bound" : ""}${isDestroyTarget ? " is-destroy-target" : ""}`}
 															type="button"
+															disabled={boardLocked || (Boolean(pendingAction) && !isDestroyTarget)}
 															onClick={() => {
 																if (isDestroyTarget) destroyBattleObject(player, slot);
 																else if (objectId === "tenacity") {
@@ -1417,18 +2164,48 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 												const persona = content.personas.find((entry) => entry.id === battlePersona.id);
 												if (!persona) return null;
 											const isJesus = persona.id === "jesus";
-											const abilityOneCost = Number(getAbilityCost(persona, "ability1")) || 0;
-											const abilityTwoCost = Number(getAbilityCost(persona, "ability2")) || 0;
+											const isVictor = persona.id === "victor";
+											const hasNewKit = hasPersonaKit(persona.id);
+											const hasImplementedKit = isJesus || isVictor || hasNewKit;
+											const source = { player, personaId: persona.id };
+											const abilityOneCost = abilityCost(battlePersona, "ability1", turnNumber);
+											const abilityTwoCost = abilityCost(battlePersona, "ability2", turnNumber);
+											const ultimateCost = abilityCost(battlePersona, "ultimate", turnNumber);
 											const abilityOneName = getAbilityName(persona, "ability1", content.playtest.abilityOne);
 											const abilityTwoName = getAbilityName(persona, "ability2", content.playtest.abilityTwo);
 											const ultimateName = getAbilityName(persona, "ultimate", content.playtest.ultimate);
 												const usesFullArt = Boolean(fullArtChoices[persona.id] && fullArtAvailability[persona.id]);
 												const isDefeated = battlePersona.currentHp <= 0;
-												const canAct = activePlayer === player && !battlePersona.inert && !isDefeated;
+												const canAct = !boardLocked && !pendingAction && activePlayer === player && !battlePersona.inert && !isDefeated && battlePersona.kit.stunTurns === 0;
+											const canUse = (cost: number) => canAct && tweakPools[player] >= cost;
+											const costLabel = (ability: BattleAbility, cost: number) => {
+												if (persona.id === "fred" && ability === "ability1") return `${cost}+`;
+												if (hasImplementedKit || battlePersona.kit.costChanges[ability] !== 0) return String(cost);
+												return getAbilityCost(persona, ability);
+											};
+											const ultimateCostLabel = costLabel("ultimate", ultimateCost);
+											const burnCount = getBurnCount(battlePersona);
+											const ultimateDisabled = battlePersona.kit.cigKingUsed || battlePersona.kit.mushTurn === turnNumber || (isJesus && Boolean(activeJesusUltimates[`${player}:${battlePersona.id}`]));
 												const canReceiveTargetDrag = targetingDrag !== null && targetingDrag.sourcePlayer !== player;
-											const canReceivePending = canReceiveTargetDrag || (pendingAction?.kind === "damage" && pendingAction.sourcePlayer !== player) || (pendingAction?.kind === "bind-tenacity" && pendingAction.player === player) || (pendingAction?.kind === "jesus-six" && pendingAction.sourcePlayer !== player && !isDefeated);
+											const canReceivePending = !isDefeated && (
+												canReceiveTargetDrag ||
+												(pendingAction?.kind === "bind-tenacity" && pendingAction.player === player) ||
+												(pendingAction?.kind === "kit-target" && pendingAction.allows(source, battlePersona.currentHp))
+											);
 												const isAimHovered = targetingDrag?.hoveredTarget?.player === player && targetingDrag.hoveredTarget.personaId === battlePersona.id;
 												const isPointerHovered = canReceivePending && hoveredBattleTarget?.player === player && hoveredBattleTarget.personaId === battlePersona.id;
+												const hpRatio = battlePersona.currentHp / battlePersona.maxHp;
+												const personaName = (
+													<>
+														<strong>{persona.name}</strong>
+														{battlePersona.inert && <b>{content.playtest.inert}</b>}
+														{isDefeated && <b>{content.playtest.defeated}</b>}
+														{!isDefeated && !battlePersona.inert && persona.id === "xi" && <b>{battlePersona.kit.credits} {tr("credits", "crédits")}</b>}
+														{!isDefeated && battlePersona.kit.stunTurns > 0 && <b>{tr("Stunned", "Étourdi")}</b>}
+														{!isDefeated && battlePersona.kit.tunnelTurn >= turnNumber && <b>Tunnel</b>}
+														{!isDefeated && battlePersona.kit.attackBonusPercent > 0 && <b>+{battlePersona.kit.attackBonusPercent}%</b>}
+													</>
+												);
 												return (
 													<article
 													className={`battle-persona${usesFullArt ? " is-full-art" : ""}${activePlayer !== player ? " is-turn-inactive" : ""}${battlePersona.inert ? " is-inert" : ""}${isDefeated ? " is-defeated" : ""}${canReceivePending ? " is-targetable" : ""}${isAimHovered ? " is-aim-hovered" : ""}${isPointerHovered ? " is-target-hovered" : ""}`}
@@ -1442,61 +2219,76 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 													>
 														{battlePersona.hitFlash > 0 && <span className="battle-card-hit-flash" key={battlePersona.hitFlash} aria-hidden="true" />}
 													{usesFullArt && <PersonaArtwork name={`${persona.asset}FullArt`} className="battle-persona-full-art-background" eager />}
-														<button className="battle-persona-portrait" type="button" aria-label={replaceTokens(content.playtest.viewKit, { name: persona.name })} onClick={() => resolvePersonaSelection(player, battlePersona.id)}>
+														<button className="battle-persona-portrait" type="button" aria-label={canReceivePending ? persona.name : replaceTokens(content.playtest.viewKit, { name: persona.name })} aria-describedby={canReceivePending && pendingAction ? "battle-target-instruction" : undefined} onClick={() => resolvePersonaSelection(player, battlePersona.id)}>
 														<PersonaArtwork name={usesFullArt ? `${persona.asset}FullArt` : persona.asset} className="battle-persona-image" eager />
 															<span className="battle-persona-fallback">{persona.name}</span>
-															<span className="battle-persona-tweak" aria-label={`${persona.tweak} ${content.ui.tweak}`}>
-																<b>{persona.tweak}</b>
-															</span>
-															<span className="battle-persona-name">
-																<strong>{persona.name}</strong>
-																{battlePersona.inert && <b>{content.playtest.inert}</b>}
-																{isDefeated && <b>{content.playtest.defeated}</b>}
-															</span>
+															{burnCount > 0 && (
+																<span className="battle-burn-status" title={`${burnCount} ${content.playtest.burns}`} aria-label={`${burnCount} ${content.playtest.burns}`}>
+																	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.5c.6 3.4-1.8 4.7-1.8 7.1 0 1.2.8 2 1.8 2.7-.1-1.9 1.2-3.1 2.7-4.2 2.1 2.2 3.4 4.6 3.4 7.1 0 4-3.1 6.8-7.3 6.8s-7.3-2.8-7.3-6.8c0-3.4 2.2-6.3 5.5-9.1-.1 2.1.7 3.4 1.8 4.2.7-2.6 2.3-4.5 1.2-7.8Z" /></svg>
+																	<b>{burnCount}</b>
+																</span>
+															)}
+															<span className="battle-persona-name">{personaName}</span>
 														</button>
+														<span className="battle-persona-tweak" aria-label={`${persona.tweak} ${content.ui.tweak}`}>
+															<b>{persona.tweak}</b>
+														</span>
 														<div className="battle-persona-controls">
-															<div className="battle-hp" aria-label={`${battlePersona.currentHp} / ${battlePersona.maxHp} ${content.ui.hpShort}`}>
+															<div className="battle-persona-heading">{personaName}</div>
+															<div className={`battle-hp${hpRatio <= 0.25 ? " is-critical" : hpRatio <= 0.5 ? " is-low" : ""}`} aria-label={`${battlePersona.currentHp} / ${battlePersona.maxHp} ${content.ui.hpShort}`}>
+																<strong>{battlePersona.currentHp} / {battlePersona.maxHp}</strong>
 																<div className="battle-hp-track">
 																	<span className="battle-hp-damage" style={{ width: `${(battlePersona.damageTrailHp / battlePersona.maxHp) * 100}%` }} />
-																	<span className="battle-hp-current" style={{ width: `${(battlePersona.currentHp / battlePersona.maxHp) * 100}%` }} />
-																	<strong>
-																		{battlePersona.currentHp} / {battlePersona.maxHp}
-																	</strong>
+																	<span className="battle-hp-current" style={{ width: `${hpRatio * 100}%` }} />
 																</div>
 															</div>
 															<div className="battle-abilities">
 																<button
 																	className={`is-targeted${targetingDrag?.sourcePlayer === player && targetingDrag.sourcePersonaId === battlePersona.id ? " is-dragging" : ""}`}
 																	type="button"
-															disabled={!canAct || (isJesus && tweakPools[player] < abilityOneCost)}
-															title={isJesus ? (tweakPools[player] < abilityOneCost ? content.playtest.notEnoughTweak : content.playtest.jesusAbilityOneHint) : content.playtest.abilityOneHint}
-															onPointerDown={isJesus ? undefined : (event) => beginTargetingDrag(event, player, battlePersona.id)}
+															disabled={!canUse(abilityOneCost)}
+															title={tweakPools[player] < abilityOneCost ? content.playtest.notEnoughTweak : isJesus ? content.playtest.jesusAbilityOneHint : isVictor ? content.playtest.victorAbilityOneHint : hasNewKit ? abilityOneName : content.playtest.abilityOneHint}
+															onPointerDown={hasImplementedKit ? undefined : (event) => beginTargetingDrag(event, player, battlePersona.id)}
 																	onClick={() => {
 																		if (suppressTargetClickRef.current) return;
 																if (isJesus) {
 																	requestJesusAbilityOne(player, battlePersona);
 																	return;
 																}
-																		setHoveredBattleTarget(null);
-																		setPendingAction({ kind: "damage", sourcePlayer: player, sourcePersonaId: battlePersona.id });
+																if (isVictor) {
+																	requestVictorAbilityOne(player, battlePersona);
+																	return;
+																}
+																if (hasNewKit) {
+																	requestKitAbility(source, "ability1");
+																	return;
+																}
+																		chooseCombatTarget(source, "opponent", (target) => {
+																			if (payAbility(source, "ability1")) attackTarget(source, target, 25);
+																		}, { attack: true });
 																	}}
 																>
 																	<span className="battle-ability-copy">
-																<strong>{isJesus ? abilityOneName : content.playtest.abilityOne}</strong>
+																<strong>{hasImplementedKit ? abilityOneName : content.playtest.abilityOne}</strong>
 																	</span>
-																	<b className="battle-ability-cost">{getAbilityCost(persona, "ability1")}</b>
+																	<b className="battle-ability-cost">{costLabel("ability1", abilityOneCost)}</b>
 																</button>
-														<button className="is-area" type="button" disabled={!canAct || (isJesus && tweakPools[player] < abilityTwoCost)} title={isJesus ? (tweakPools[player] < abilityTwoCost ? content.playtest.notEnoughTweak : content.playtest.jesusAbilityTwoHint) : content.playtest.abilityTwoHint} onClick={() => (isJesus ? requestJesusAbilityTwo(player, battlePersona) : damageTeam(opposingPlayer, 15))}>
+														<button className="is-area" type="button" disabled={!canUse(abilityTwoCost)} title={tweakPools[player] < abilityTwoCost ? content.playtest.notEnoughTweak : isJesus ? content.playtest.jesusAbilityTwoHint : isVictor ? content.playtest.victorAbilityTwoHint : hasNewKit ? abilityTwoName : content.playtest.abilityTwoHint} onClick={() => {
+															if (isJesus) requestJesusAbilityTwo(player, battlePersona);
+															else if (isVictor) requestVictorAbilityTwo(player, battlePersona);
+															else if (hasNewKit) requestKitAbility(source, "ability2");
+															else if (payAbility(source, "ability2")) damageTeam(opposingPlayer, 15, source);
+														}}>
 																	<span className="battle-ability-copy">
-																<strong>{isJesus ? abilityTwoName : content.playtest.abilityTwo}</strong>
+																<strong>{hasImplementedKit ? abilityTwoName : content.playtest.abilityTwo}</strong>
 																	</span>
-																	<b className="battle-ability-cost">{getAbilityCost(persona, "ability2")}</b>
+																	<b className="battle-ability-cost">{costLabel("ability2", abilityTwoCost)}</b>
 																</button>
-														<button className="is-ultimate" type="button" disabled={!canAct} title={isJesus ? content.playtest.jesusUltimateHint : content.playtest.ultimateHint} onClick={() => requestUltimate(player, battlePersona, persona)}>
+														<button className="is-ultimate" type="button" aria-haspopup="dialog" disabled={!canUse(ultimateCost) || ultimateDisabled} title={isJesus ? content.playtest.jesusUltimateHint : isVictor ? content.playtest.victorUltimateHint : hasNewKit || persona.id === "jad" ? ultimateName : content.playtest.ultimateHint} onClick={() => requestUltimate(source)}>
 																	<span className="battle-ability-copy">
-																<strong>{isJesus ? ultimateName : content.playtest.ultimate}</strong>
+																	<strong>{hasImplementedKit || persona.id === "jad" ? ultimateName : content.playtest.ultimate}</strong>
 																	</span>
-																	<b className="battle-ability-cost">{getAbilityCost(persona, "ultimate")}</b>
+																	{ultimateCostLabel !== "0" && <b className="battle-ability-cost">{ultimateCostLabel}</b>}
 																</button>
 															</div>
 														</div>
@@ -1507,47 +2299,121 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 									</div>
 
 									</section>
-
-									{zoneIndex === 0 && (
-										<div className="battle-midline">
-											<button
-												className={`battle-settings-toggle${settingsMenuOpen ? " is-open" : ""}`}
-												type="button"
-												aria-label={settingsMenuOpen ? content.ui.closeSettings : content.ui.openSettings}
-												aria-expanded={settingsMenuOpen}
-												onClick={() => setSettingsMenuOpen((open) => !open)}
-											>
-											Menu
-											</button>
-										<div className="battle-midline-center">
-											<strong className="battle-versus" aria-hidden="true">VS</strong>
-											<button className="battle-dice-launch" type="button" title={content.playtest.diceRoller} aria-label={content.playtest.diceRoller} onClick={() => setDiceRollOpen(true)}>
-												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<rect x="3" y="3" width="18" height="18" rx="3" />
-													<circle cx="8" cy="8" r="1" />
-													<circle cx="16" cy="8" r="1" />
-													<circle cx="12" cy="12" r="1" />
-													<circle cx="8" cy="16" r="1" />
-													<circle cx="16" cy="16" r="1" />
-												</svg>
-												<span>{content.playtest.diceRoller}</span>
-											</button>
-										</div>
-											<button className="end-turn-button" type="button" onClick={endTurn}>
-												{content.playtest.endTurn}
-											</button>
-										</div>
-									)}
-								</Fragment>
 							);
 						})}
+						<div className="battle-midline">
+							<div className="battle-midline-center">
+								<strong className="battle-versus" aria-hidden="true">VS</strong>
+								<button className="battle-dice-launch" type="button" disabled={boardLocked || Boolean(pendingAction)} title={content.playtest.diceRoller} aria-label={content.playtest.diceRoller} onClick={() => setDiceRollOpen(true)}>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<rect x="3" y="3" width="18" height="18" rx="3" />
+										<circle cx="8" cy="8" r="1" />
+										<circle cx="16" cy="8" r="1" />
+										<circle cx="12" cy="12" r="1" />
+										<circle cx="8" cy="16" r="1" />
+										<circle cx="16" cy="16" r="1" />
+									</svg>
+									<span>{content.playtest.diceRoller}</span>
+								</button>
+							</div>
+							<footer className="battle-footer">
+								<button className="battle-return" type="button" aria-haspopup="dialog" onClick={requestMainMenu}>
+									{content.ui.return}
+								</button>
+								<button
+									className={`battle-settings-toggle${settingsMenuOpen ? " is-open" : ""}`}
+									type="button"
+									aria-label={settingsMenuOpen ? content.ui.closeSettings : content.ui.openSettings}
+									aria-expanded={settingsMenuOpen}
+									onClick={() => setSettingsMenuOpen((open) => !open)}
+								>
+									Menu
+								</button>
+								<button className="end-turn-button" type="button" disabled={boardLocked || (pendingAction?.kind === "kit-target" && pendingAction.required)} onClick={endTurn}>
+									{content.playtest.endTurn}
+								</button>
+							</footer>
+						</div>
 					</div>
 				</main>
+			)}
+
+			{phase === "battle" && (
+				<dialog
+					ref={leaveMatchRef}
+					className="battle-ultimate-backdrop"
+					aria-labelledby="leave-match-title"
+					aria-describedby="leave-match-description"
+					onClick={(event) => {
+						if (event.target === event.currentTarget) event.currentTarget.close();
+					}}
+				>
+					<section className="battle-ultimate-panel battle-leave-confirmation">
+						<h2 id="leave-match-title">{content.playtest.leaveMatchTitle}</h2>
+						<p id="leave-match-description">{content.playtest.leaveMatchMessage}</p>
+						<div className="battle-ultimate-actions">
+							<button type="button" onClick={() => leaveMatchRef.current?.close()}>{content.playtest.cancel}</button>
+							<button className="confirm" type="button" onClick={onMenu}>{content.ui.return}</button>
+						</div>
+					</section>
+				</dialog>
 			)}
 
 			{targetingDrag && <TargetingTrail drag={targetingDrag} />}
 			{tweakOrbs.length > 0 && <TweakOrbLayer orbs={tweakOrbs} />}
 			{combatImpacts.length > 0 && <CombatImpactLayer impacts={combatImpacts} />}
+			{combatChoice && (
+				<CombatChoiceDialog title={combatChoice.title} description={combatChoice.description}>
+					{combatChoice.options.map((option, index) => (
+						<button key={index} type="button" autoFocus={index === 0} onClick={() => {
+							setCombatChoice(null);
+							option.choose();
+						}}>{option.label}</button>
+					))}
+				</CombatChoiceDialog>
+			)}
+			{showDeathReaction && deathReaction && (
+				<CombatChoiceDialog title={abilityName(deathReaction.personaId, "ultimate")} description={tr("Activate this Ultimate as a Reaction?", "Activer cet Ultime en Réaction ?")}>
+					<button type="button" autoFocus onClick={() => updateKit(deathReaction, (kit) => ({ ...kit, deathReaction: false }))}>{tr("Skip", "Passer")}</button>
+					<button className="confirm" type="button" disabled={tweakPools[deathReaction.player] < deathReactionCost} onClick={() => resolveKitUltimate(deathReaction, true)}>
+						{deathReactionCost ? `${content.playtest.ultimate} · ${deathReactionCost} ${content.ui.tweak}` : content.playtest.ultimate}
+					</button>
+				</CombatChoiceDialog>
+			)}
+			{combatRange && (
+				<RangeChoiceDialog
+					title={combatRange.title}
+					description={combatRange.description}
+					valueLabel={combatRange.label}
+					unit={combatRange.label}
+					confirmLabel={content.playtest.jesusPassiveConfirm}
+					cancelLabel={content.playtest.cancel}
+					min={combatRange.min}
+					max={combatRange.max}
+					onCancel={combatRange.required ? undefined : () => setCombatRange(null)}
+					onConfirm={(value) => {
+						setCombatRange(null);
+						combatRange.confirm(value);
+					}}
+				/>
+			)}
+			{combatRoll && (
+				<DiceRollOverlay
+					key={combatRoll.id}
+					initialCount={combatRoll.count}
+					maxDice={combatRoll.count}
+					allowCountChange={false}
+					singleRoll
+					requireResult
+					showDamage={combatRoll.showDamage}
+					labels={rollLabels(combatRoll.title, combatRoll.description, tr("Continue", "Continuer"))}
+					onClose={() => {}}
+					onResultContinue={(result) => {
+						setCombatRoll(null);
+						combatRoll.resolve(result);
+					}}
+				/>
+			)}
 			{jesusPassiveChoice && (
 				<RangeChoiceDialog
 					title={content.playtest.jesusPassiveTitle}
@@ -1559,20 +2425,19 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					min={0}
 					max={30}
 					onCancel={() => setJesusPassiveChoice(null)}
-					onConfirm={(value) => launchJesusRoll(jesusPassiveChoice.player, jesusPassiveChoice.sourcePersonaId, value)}
+					onConfirm={(value) => executeJesusGamblingPower(jesusPassiveChoice.player, jesusPassiveChoice.sourcePersonaId, value)}
 				/>
 			)}
-			{jesusRoll && (
+			{victorRoll && (
 				<DiceRollOverlay
-					initialCount={1}
-					maxDice={1}
+					initialCount={3}
+					maxDice={3}
 					allowCountChange={false}
 					singleRoll
 					requireResult
-					calculateDamage={(rolls) => calculateJesusRollDamage(jesusRoll, rolls[0] ?? 1)}
 					labels={{
-						title: getAbilityName(content.personas.find((persona) => persona.id === "jesus")!, "ability1", content.playtest.abilityOne),
-						description: content.playtest.jesusRollDescription,
+						title: getAbilityName(content.personas.find((persona) => persona.id === "victor")!, "ability2", content.playtest.abilityTwo),
+						description: content.playtest.victorRollDescription,
 						diceCount: content.playtest.diceCount,
 						decreaseDice: content.playtest.decreaseDice,
 						increaseDice: content.playtest.increaseDice,
@@ -1583,11 +2448,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 						damage: content.playtest.damageDealt,
 						close: content.ui.close,
 					}}
-					onComplete={(result) => setJesusRoll((current) => (current ? { ...current, result } : current))}
+					onComplete={(result) => setVictorRoll((current) => (current ? { ...current, result } : current))}
 					onClose={() => {
-						const completedRoll = jesusRoll;
-						setJesusRoll(null);
-						if (completedRoll.result) resolveJesusRoll(completedRoll);
+						const completedRoll = victorRoll;
+						setVictorRoll(null);
+						if (completedRoll.result) resolveVictorRoll(completedRoll);
 					}}
 				/>
 			)}
@@ -1662,31 +2527,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					document.body,
 				)}
 
-			{pendingUltimate &&
-				createPortal(
-					<div
-						className="battle-ultimate-backdrop"
-						role="presentation"
-						onPointerDown={(event) => {
-							if (event.target === event.currentTarget) setPendingUltimate(null);
-						}}
-					>
-						<section className="battle-ultimate-panel" role="dialog" aria-modal="true" aria-labelledby="battle-ultimate-title" aria-describedby="battle-ultimate-description">
-							<span className="battle-ultimate-kicker">{content.playtest.ultimate}</span>
-							<h2 id="battle-ultimate-title">{pendingUltimate.personaName}</h2>
-							<p id="battle-ultimate-description">{replaceTokens(pendingUltimate.sourcePersonaId === "jesus" ? content.playtest.confirmJesusUltimate : content.playtest.confirmUltimate, { name: pendingUltimate.personaName })}</p>
-							<div className="battle-ultimate-actions">
-								<button type="button" autoFocus onClick={() => setPendingUltimate(null)}>
-									{content.playtest.cancel}
-								</button>
-								<button className="confirm" type="button" onClick={confirmUltimate}>
-									{content.playtest.ultimate}
-								</button>
-							</div>
-						</section>
-					</div>,
-					document.body,
-				)}
+			{ultimatePersona && <UltimateConfirmation persona={ultimatePersona} content={content} onConfirm={confirmUltimate} onReturn={() => setPendingUltimate(null)} />}
 
 			{selectedPersona &&
 				createPortal(
@@ -1697,7 +2538,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 							if (event.target === event.currentTarget) setSelectedPersonaId(null);
 						}}
 					>
-						<section className="persona-dialog" role="dialog" aria-modal="true" aria-label={formatName(content.ui.personaSheetFor, selectedPersona.name)}>
+						<section className={phase === "battle" ? "persona-dialog is-battle-sheet" : "persona-dialog"} role="dialog" aria-modal="true" aria-label={formatName(content.ui.personaSheetFor, selectedPersona.name)}>
 							<header className="persona-dialog-toolbar">
 								<span>{content.ui.personaSheet}</span>
 								<div className="persona-dialog-toolbar-actions">
@@ -1996,38 +2837,14 @@ function PersonaCardView({ persona, content, language }: { persona: Persona; con
 								{ability.cost && <b>{ability.cost}</b>}
 							</header>
 
-							<div className="persona-ability-copy">
-								{ability.blocks.map((block, index) => (
-									<div className={`persona-ability-block${block.italic ? " is-italic" : ""}`} key={`${ability.kind}-${index}`}>
-										{block.label && (
-											<strong>
-												<DiceText text={block.label} content={content} />
-											</strong>
-										)}
-										{block.text && (
-											<p>
-												<DiceText text={block.text} content={content} />
-											</p>
-										)}
-										{block.items && (
-											<ul>
-												{block.items.map((item) => (
-													<li key={item}>
-														<DiceText text={item} content={content} />
-													</li>
-												))}
-											</ul>
-										)}
-									</div>
-								))}
-							</div>
+							<AbilityDescription ability={ability} content={content} />
 						</section>
 					))}
 				</div>
 
 				<footer className={`persona-inert${persona.becomesInert === false ? " stays-active" : ""}`}>
 					<span>{content.ui.afterUltimate}</span>
-					<strong>{persona.ultimateAftermath ?? formatName(persona.becomesInert === false ? content.ui.staysActive : content.ui.becomesInert, persona.name.toLocaleUpperCase(language === "fr" ? "fr-FR" : "en-US"))}</strong>
+					<strong>{ultimateAftermath(persona, content)}</strong>
 				</footer>
 			</div>
 		</article>

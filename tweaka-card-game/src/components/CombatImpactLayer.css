@@ -47,6 +47,37 @@
 	filter: drop-shadow(0 0 0.8rem rgba(144, 111, 220, 0.58));
 }
 
+.combat-impact.is-burn {
+	color: #ff9a3d;
+	filter: drop-shadow(0 0 0.7rem rgba(255, 78, 28, 0.68));
+	animation-duration: 560ms;
+}
+
+.combat-impact.is-heal {
+	color: #86dd8d;
+}
+
+.combat-impact.is-tweak {
+	color: var(--gold-soft);
+	padding: 0.3rem 0.55rem;
+	background: rgba(30, 4, 14, 0.92);
+	border: 1px solid currentColor;
+	border-radius: 0.3rem;
+}
+
+.combat-impact.is-tweak strong {
+	font-size: 1.15rem;
+}
+
+.combat-impact.is-tweak span {
+	order: -1;
+	margin: 0 0 0.25rem;
+	padding: 0;
+	background: transparent;
+	font-size: 0.9rem;
+	letter-spacing: 0.1em;
+}
+
 @keyframes combat-impact-hit {
 	0% { opacity: 0; transform: translate(-50%, -50%) scale(0.45) rotate(-8deg); }
 	22% { opacity: 1; transform: translate(-50%, -50%) scale(1.28) rotate(3deg); }

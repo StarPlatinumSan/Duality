@@ -48,6 +48,8 @@ type DiceRollOverlayProps = {
 	singleRoll?: boolean;
 	requireResult?: boolean;
 	onComplete?: (result: DiceRollResult) => void;
+	onResultContinue?: (result: DiceRollResult) => void;
+	showDamage?: boolean;
 	random?: () => number;
 };
 
@@ -91,6 +93,8 @@ export default function DiceRollOverlay({
 	singleRoll = false,
 	requireResult = false,
 	onComplete,
+	onResultContinue,
+	showDamage = true,
 	random = Math.random,
 }: DiceRollOverlayProps) {
 	const titleId = useId();
@@ -112,15 +116,16 @@ export default function DiceRollOverlay({
 
 	useEffect(() => {
 		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape" && (!requireResult || phaseRef.current === "result")) onClose();
+			if (event.key === "Escape" && (!requireResult || phaseRef.current === "result")) closeRoll();
 		};
 		window.addEventListener("keydown", closeOnEscape);
-		return () => {
-			window.removeEventListener("keydown", closeOnEscape);
-			timersRef.current.forEach((timer) => window.clearTimeout(timer));
-			timersRef.current = [];
-		};
-	}, [onClose, requireResult]);
+		return () => window.removeEventListener("keydown", closeOnEscape);
+	});
+
+	useEffect(() => () => {
+		timersRef.current.forEach((timer) => window.clearTimeout(timer));
+		timersRef.current = [];
+	}, []);
 
 	const changeDiceCount = (change: number) => {
 		if (phase === "rolling") return;
@@ -168,39 +173,41 @@ export default function DiceRollOverlay({
 		}, 72);
 		timersRef.current.push(shuffleTimer);
 
+		const settleDelay = Math.min(SETTLE_DELAY, 850 / diceCount);
 		rolls.forEach((roll, index) => {
 			const settleTimer = window.setTimeout(() => {
 				settledCountRef.current = index + 1;
 				setSettledCount(index + 1);
 				setDisplayRolls((current) => current.map((value, rollIndex) => (rollIndex === index ? roll : value)));
-			}, ROLL_DURATION + index * SETTLE_DELAY);
+			}, ROLL_DURATION + index * settleDelay);
 			timersRef.current.push(settleTimer);
 		});
 
 		const finishTimer = window.setTimeout(() => {
 			window.clearInterval(shuffleTimer);
 			finishRoll(rolls);
-		}, ROLL_DURATION + diceCount * SETTLE_DELAY + 120);
+		}, ROLL_DURATION + diceCount * settleDelay + 120);
 		timersRef.current.push(finishTimer);
 	};
 
 	const rollBreakdown = result?.rolls.join(" + ") ?? "";
+	function closeRoll() {
+		if (onResultContinue && result) onResultContinue(result);
+		else onClose();
+	}
 
 	return createPortal(
 		<div
 			className="dice-roll-backdrop"
 			role="presentation"
 			onPointerDown={(event) => {
-				if (event.target === event.currentTarget && (!requireResult || phase === "result")) onClose();
+				if (event.target === event.currentTarget && (!requireResult || phase === "result")) closeRoll();
 			}}
 		>
 			<section className={`dice-roll-panel is-${phase}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
 				<header className="dice-roll-header">
-					<div>
-						<span>D6</span>
-						<h2 id={titleId}>{labels.title}</h2>
-					</div>
-					<button type="button" disabled={requireResult && phase !== "result"} aria-label={labels.close} title={labels.close} onClick={onClose}>
+					<h2 id={titleId}>{labels.title}</h2>
+					<button type="button" disabled={requireResult && phase !== "result"} aria-label={labels.close} title={labels.close} onClick={closeRoll}>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="m6 6 12 12M18 6 6 18" />
 						</svg>
@@ -221,24 +228,23 @@ export default function DiceRollOverlay({
 					<div className="dice-roll-live" aria-live="polite" aria-atomic="true">
 						{phase === "rolling" && <strong>{labels.rolling}</strong>}
 						{result && (
-							<>
-								<div className="dice-roll-equation">
-									<span>{rollBreakdown}</span>
-									<strong>
-										{labels.total}: {result.total}
-									</strong>
+							<div className="dice-roll-result">
+								<span>{rollBreakdown}</span>
+								<div>
+									<span>{labels.total}</span>
+									<strong>{result.total}</strong>
 								</div>
-								<div className="dice-roll-damage">
+								{showDamage && <div>
 									<span>{labels.damage}</span>
 									<strong>{result.damage}</strong>
-								</div>
-							</>
+								</div>}
+							</div>
 						)}
 					</div>
 				</div>
 
-				<footer className="dice-roll-controls">
-					<div className={`dice-count-control${allowCountChange ? "" : " is-fixed"}`} aria-label={labels.diceCount}>
+				<footer className={`dice-roll-controls${allowCountChange ? "" : " is-simple"}`}>
+					{allowCountChange && <div className="dice-count-control" aria-label={labels.diceCount}>
 						<button type="button" disabled={!allowCountChange || phase === "rolling" || diceCount <= MIN_DICE} aria-label={labels.decreaseDice} onClick={() => changeDiceCount(-1)}>
 							−
 						</button>
@@ -249,9 +255,9 @@ export default function DiceRollOverlay({
 						<button type="button" disabled={!allowCountChange || phase === "rolling" || diceCount >= safeMaxDice} aria-label={labels.increaseDice} onClick={() => changeDiceCount(1)}>
 							+
 						</button>
-					</div>
+					</div>}
 
-					<button className="dice-roll-action" type="button" disabled={phase === "rolling"} autoFocus onClick={phase === "result" && singleRoll ? onClose : startRoll}>
+					<button className="dice-roll-action" type="button" disabled={phase === "rolling"} autoFocus onClick={phase === "result" && singleRoll ? closeRoll : startRoll}>
 						{phase === "result" ? (singleRoll ? labels.close : labels.rollAgain) : replaceCount(labels.rollDice, diceCount)}
 					</button>
 				</footer>
