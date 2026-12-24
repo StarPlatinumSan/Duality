@@ -1039,7 +1039,7 @@
 					"kind": "ability1",
 					"label": "Capacité 1",
 					"name": "Adrenaline",
-					"blocks": [{ "text": "Tom tranche les deux Personas adverses avec son katana et leur inflige 35 dégâts chacune." }, { "text": "Chaque cible séparément possède 25 % de chances de subir un coup critique infligeant le double des dégâts." }]
+					"blocks": [{ "text": "Tom tranche les deux Personas adverses avec son katana et leur inflige 25 dégâts chacune." }, { "text": "Chaque cible séparément possède 25% de chances de subir un coup critique infligeant le double des dégâts." }]
 				},
 				{
 					"kind": "ability2",
@@ -1053,7 +1053,7 @@
 					"name": "ABSOLUTE CINEMA",
 					"blocks": [
 						{
-							"text": "Tom traverse les deux Personas adverses d’un dash avec son katana et leur inflige 40 dégâts chacune. Le dash entier effectue un seul jet de critique avec 25 % de chances de réussite ; en cas de CRIT, les deux cibles subissent plutôt 80 dégâts."
+							"text": "Tom traverse les deux Personas adverses d’un dash avec son katana et leur inflige 40 dégâts chacune. Le dash entier effectue un seul jet de critique avec 25 % de chances de réussite ; en cas de CRIT, les deux cibles subissent plutôt 70 dégâts."
 						},
 						{ "text": "Tom augmente de 2 Tweak le coût de toutes les capacités des deux Personas adverses." },
 						{ "text": "Il réduit également de 1 Tweak le coût de toutes les capacités de son allié. " },

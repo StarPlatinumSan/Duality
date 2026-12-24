@@ -25,6 +25,7 @@
 * {
 	scrollbar-width: thin;
 	scrollbar-color: var(--crimson-600) var(--wine-950);
+	font-family: var(--display) !important;
 }
 
 *::-webkit-scrollbar {

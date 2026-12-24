@@ -44,7 +44,7 @@ export const personaDefinitions: PersonaDefinition[] = [
 		classOrder: 1,
 		health: 350,
 		tweak: 2,
-		costs: { ability1: tweak(3), ability2: tweak(2) },
+		costs: { ability1: tweak(2), ability2: tweak(1) },
 	},
 	{
 		id: "samuel",
@@ -163,9 +163,9 @@ export const personaDefinitions: PersonaDefinition[] = [
 		name: "Tom",
 		subclass: "dps",
 		classOrder: 4,
-		health: 290,
+		health: 250,
 		tweak: 2,
-		costs: { ability1: tweak(3), ability2: tweak(6) },
+		costs: { ability1: tweak(3), ability2: tweak(5) },
 	},
 	{
 		id: "charbel",
