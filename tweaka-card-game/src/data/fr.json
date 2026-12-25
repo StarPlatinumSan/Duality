@@ -102,6 +102,7 @@
 		"boundTo": "Lié à {name}",
 		"emptyObject": "Emplacement d'Objet vide",
 		"emptyReaction": "Emplacement de Réaction vide",
+		"defaultReaction": { "name": "Toppe", "description": "Dépensez 1 Tweak pour soigner une carte de 20 PV." },
 		"confirm": "Confirmer",
 		"inertExplanation": "Une Persona Inerte ne peut plus utiliser ses capacités. Elle conserve ses PV restants, peut encore subir des dégâts et produit du Tweak jusqu’à son élimination.",
 		"playtestEffect": "Effet actuel en partie test",
@@ -120,12 +121,9 @@
 		"notEnoughTweak": "Pas assez de Tweak",
 		"miss": "Raté",
 		"immune": "Immunisé",
-		"jesusPassiveTitle": "Placez votre pari",
-		"jesusPassiveDescription": "Jesus a moins de la moitié de ses PV. Choisissez de sacrifier de 0 à 30 PV. Le même montant est ajouté aux dégâts de Gambling's Power.",
-		"jesusPassiveValue": "Sacrifice de PV",
-		"jesusPassiveUnit": "PV",
-		"jesusPassiveConfirm": "Confirmer le pari",
-		"jesusAbilityOneHint": "Dépensez 3 Tweak. Le jeu lance secrètement 1d6 et résout immédiatement Gambling's Power contre la cible obtenue.",
+		"showBoard": "Voir le plateau",
+		"viewResult": "Résultat",
+		"jesusAbilityOneHint": "La cible est tirée au sort. Dégâts de base : 35, ou 60 si Bet a donné un 4 ce tour-ci.",
 		"jesusAbilityTwoHint": "Dépensez 8 Tweak, subissez 20 dégâts, puis détruisez définitivement un Objet adverse.",
 		"jesusUltimateHint": "Pendant les 5 prochains tours, Jesus a secrètement 50 % de chances par tour d'ignorer tous les dégâts.",
 		"jesusDestroyPrompt": "Détruisez un Objet adverse",
@@ -302,17 +300,69 @@
 			{ "id": "assassin", "label": "Assassin" },
 			{ "id": "support", "label": "Support" }
 		],
-		"object": {
-			"type": "Objet",
-			"badge": "Défensif",
-			"name": "Ténacité",
-			"description": "Lorsqu’une carte subit des dégâts létaux, elle reste à 1 PV au lieu de mourir. Usage unique."
-		},
-		"reaction": {
-			"type": "Réaction",
-			"badge": "1 Tweak",
-			"name": "Toppe",
-			"description": "Dépensez 1 Tweak pour soigner une carte de 20 PV."
+		"rarities": ["Commun", "Rare", "Très rare", "Épique", "Légendaire"],
+		"cards": {
+			"tenacity": {
+				"name": "Ténacité",
+				"description": "Lorsqu’une carte subit des dégâts létaux, elle reste à 1 PV au lieu de mourir. Usage unique.",
+				"badge": "Défensif"
+			},
+			"tooFar": {
+				"name": "Too far",
+				"description": "Tant que Too far est dans ton deck d’Objets, tu gagnes 1 Tweak de plus par tour. Chaque fois qu’une Persona meurt ou devient Inerte, ce bonus double, jusqu’à 4 Tweak par tour.",
+				"badge": "Tweak"
+			},
+			"chalet": {
+				"name": "Chalet",
+				"description": "Tant que Chalet est dans ton deck d’Objets, tu as 5 % de chances de gagner 10 Tweak à chaque tour.",
+				"badge": "Tweak"
+			},
+			"chezParee": {
+				"name": "Chez Parée",
+				"description": "Tant que Chez Parée est dans ton deck d’Objets, tu as 1 % de chances à chaque tour de rendre tous ses PV à l’une de tes deux Personas.",
+				"badge": "Soin"
+			},
+			"toppe": {
+				"name": "Toppe",
+				"description": "Dépense cette carte pour rendre 20 PV à la Persona de ton choix."
+			},
+			"biere": {
+				"name": "Bière",
+				"description": "Dépense cette carte pour gagner 2 Tweak."
+			},
+			"choix": {
+				"name": "Choix",
+				"description": "Dépense cette carte et choisis une Persona. Inflige-lui 25 dégâts ou rends-lui 25 PV."
+			},
+			"cigar": {
+				"name": "Cigar",
+				"description": "Dépense cette carte et 1 Tweak pour rendre 50 PV à la Persona de ton choix.",
+				"badge": "1 Tweak"
+			},
+			"stun": {
+				"name": "Stun",
+				"description": "Dépense cette carte pour étourdir la Persona de ton choix pendant 1 tour."
+			},
+			"tunnel": {
+				"name": "Tunnel",
+				"description": "Dépense cette carte pour appliquer l’effet Tunnel à la Persona alliée de ton choix."
+			},
+			"bat": {
+				"name": "Bat",
+				"description": "Dépense cette carte pour rendre 20 PV à chacune de tes deux Personas."
+			},
+			"pisse": {
+				"name": "Pisse par terre",
+				"description": "Dépense cette carte pour étourdir les deux Personas adverses pendant 1 tour."
+			},
+			"mush": {
+				"name": "Mush",
+				"description": "Dépense cette carte pour voler 2 Tweak à l’adversaire. S’il en a moins de 2, rends plutôt 40 PV à chacune de tes deux Personas et gagne 2 Tweak."
+			},
+			"metamorphose": {
+				"name": "Métamorphose",
+				"description": "Si tu as cette carte en main quand l’une de tes Personas meurt, transforme-la en une autre Persona choisie au hasard."
+			}
 		},
 		"synergies": [
 			{
@@ -340,7 +390,7 @@
 					{
 						"personas": [
 							{ "name": "Gabriel", "role": "Tank" },
-							{ "name": "Jake", "role": "Tank" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Bientôt ...",
 						"interaction": "Bientôt ..."
@@ -364,7 +414,7 @@
 					{
 						"personas": [
 							{ "name": "Samuel", "role": "Assassin" },
-							{ "name": "Jake", "role": "Tank" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Bientôt ...",
 						"interaction": "Bientôt ..."
@@ -396,7 +446,7 @@
 					{
 						"personas": [
 							{ "name": "Charbel", "role": "Tank" },
-							{ "name": "Antoine", "role": "Support" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Bientôt ...",
 						"interaction": "Bientôt ..."
@@ -475,7 +525,7 @@
 					},
 					{
 						"personas": [
-							{ "name": "Jake", "role": "Carry" },
+							{ "name": "Antoine", "role": "Tank" },
 							{ "name": "Andrei", "role": "Support" }
 						],
 						"result": "Bientôt ...",
@@ -539,14 +589,6 @@
 					},
 					{
 						"personas": [
-							{ "name": "Samuel", "role": "Carry" },
-							{ "name": "Antoine", "role": "Support" }
-						],
-						"result": "Bientôt ...",
-						"interaction": "Bientôt ..."
-					},
-					{
-						"personas": [
 							{ "name": "Seb", "role": "Carry" },
 							{ "name": "Gabriel", "role": "Support" }
 						],
@@ -556,7 +598,7 @@
 					{
 						"personas": [
 							{ "name": "Victor", "role": "Carry" },
-							{ "name": "Antoine", "role": "Support" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Bientôt ...",
 						"interaction": "Bientôt ..."
@@ -590,7 +632,7 @@
 					"blocks": [
 						{ "text": "Andrei lance une pièce pour déterminer sa cible :" },
 						{ "items": ["Pile : Persona adverse de gauche.", "Face : Persona adverse de droite."] },
-						{ "text": "Inflige 25 dégâts, plus 10 dégâts supplémentaires pour chaque carte Choix présente dans la défausse." }
+						{ "text": "Inflige 25 dégâts. Le bonus des cartes Choix est désactivé pour le moment." }
 					]
 				},
 				{
@@ -598,9 +640,8 @@
 					"label": "Capacité 2",
 					"name": "Tweak Créatif",
 					"blocks": [
-						{ "text": "Andrei lance 2d6 et récupère autant de Tweak que la somme obtenue pour le tour en cours." },
-						{ "text": "Il cible ensuite une Persona adverse et lui inflige des dégâts équivalents à 10 fois la somme obtenue." },
-						{ "label": "À 100 PV ou moins", "text": "Lance 3d6 à la place." }
+						{ "text": "Andrei lance 1d6 et gagne autant de Tweak pour le tour en cours." },
+						{ "text": "Il inflige ensuite 10 fois le résultat en dégâts à une Persona adverse de son choix." }
 					]
 				},
 				{
@@ -700,25 +741,25 @@
 					"kind": "passive",
 					"label": "Passif",
 					"name": "Renard",
-					"blocks": [{ "text": "Une fois par partie, Oscar peut activer ce passif en réaction à une attaque ou une capacité qui le touche. Il annule intégralement les dégâts de cette attaque ou capacité." }]
+					"blocks": [{ "text": "La première attaque qui devrait éliminer Oscar le laisse à 1 PV. Cet effet se déclenche une seule fois par partie." }]
 				},
 				{
 					"kind": "ability1",
 					"label": "Capacité 1",
-					"name": "Petit Prince",
-					"blocks": [{ "text": "Oscar choisit l’un des deux effets :" }, { "items": ["Option 1 : Inflige 10 dégâts à toutes les cartes sur le terrain, y compris lui-même et son allié.", "Option 2 : Oscar et son allié récupèrent chacun 10 PV."] }]
+					"name": "Heal me Daddy",
+					"blocks": [{ "text": "Oscar se soigne ou soigne son allié de 2d6 PV." }, { "text": "Après chaque utilisation, cette capacité gagne 1d6 de soin pour le reste de la partie." }, { "label": "Progression", "text": "2d6, puis 3d6, puis 4d6…" }]
 				},
 				{
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Saut de Lapin",
-					"blocks": [{ "text": "Oscar effectue un saut de lapin sur une Persona de son choix, lui infligeant 50 dégâts." }]
+					"blocks": [{ "text": "Oscar effectue un saut de lapin sur une Persona de son choix, lui infligeant 50 dégâts." }, { "text": "Après chaque utilisation, Oscar a 50 % de chances de s’appliquer Tunnel pour le prochain tour adverse." }]
 				},
 				{
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "Voyageur",
-					"blocks": [{ "text": "Oscar part en voyage.", "italic": true }, { "text": "Si son allié est Inerte, il redevient immédiatement Actif et retrouve l’accès à toutes ses capacités." }]
+					"blocks": [{ "text": "Oscar part en voyage.", "italic": true }, { "text": "Oscar peut utiliser Voyageur si son allié est vivant et Inerte. Son allié redevient Actif, retrouve son passif et ses capacités et perd son étourdissement. Oscar devient Inerte." }]
 				}
 			]
 		},
@@ -872,9 +913,8 @@
 					"label": "Passif",
 					"name": "Bet",
 					"blocks": [
-						{
-							"text": "Lorsque Jesus est en dessous de la moitié de ses PV, il peut sacrifier jusqu’à 30 PV pour augmenter les dégâts de Gambling's Power selon un ratio de 1 pour 1 : chaque PV sacrifié ajoute 1 dégât, jusqu’à un maximum de +30 dégâts. Le montant doit être choisi avant de lancer le dé."
-						}
+						{ "text": "Au début de chaque tour de son Duo, si Jesus a moins de 50 % de ses PV max, il lance 1d6 au casino." },
+						{ "items": ["1 : Jesus meurt immédiatement.", "2 : Jesus inflige de 1 à 35 dégâts à son allié.", "3 : Le Duo gagne 1 Tweak.", "4 : Gambling’s Power inflige 60 dégâts ce tour-ci.", "5 : Jesus et son allié récupèrent chacun 50 PV.", "6 : Jackpot ! Jesus est invincible pendant le prochain tour adverse."] }
 					]
 				},
 				{
@@ -882,8 +922,8 @@
 					"label": "Capacité 1",
 					"name": "Gambling's Power",
 					"blocks": [
-						{ "text": "Jesus lance 1 dé 6 pour déterminer sa cible :" },
-						{ "items": ["1-2 : Inflige 35 dégâts à son allié, s’il est encore en vie.", "3-4 : Inflige 35 dégâts à la Persona adverse de gauche.", "5-6 : Inflige 35 dégâts à la Persona adverse de droite."] }
+						{ "text": "Jesus lance 1d6 pour déterminer sa cible. Les dégâts passent de 35 à 60 si Bet a donné un 4 ce tour-ci." },
+						{ "items": ["1-2 : Inflige les dégâts à son allié, s’il est encore en vie.", "3-4 : Inflige les dégâts à la Persona adverse de gauche.", "5-6 : Inflige les dégâts à la Persona adverse de droite."] }
 					]
 				},
 				{
@@ -898,7 +938,7 @@
 					"name": "Tarzan's Potential",
 					"blocks": [
 						{ "text": "Pendant les 5 prochains tours, Jesus a 50 % de chances d’être immunisé à tous les dégâts à chaque tour." },
-						{ "text": "De plus, lorsqu’il obtient un 6 au lancer de 1d6 de Gambling's Power, il choisit sa cible et lui inflige 70 dégâts à la place." }
+						{ "text": "De plus, lorsqu’il obtient un 6 au lancer de 1d6 de Gambling's Power, il choisit sa cible et lui inflige 70 dégâts à la place, ou 60 si Bet a donné un 4 ce tour-ci." }
 					]
 				}
 			]
@@ -934,35 +974,6 @@
 						{ "text": "Après l’utilisation de 4D Artist, le sens de 2D Art s’inverse : la carte à droite de Gabriel subit 20 dégâts et la carte à sa gauche subit des dégâts égaux à 5 fois son nombre d’Yeux." },
 						{ "text": "Gabriel ne devient pas Inerte après avoir utilisé cette capacité." }
 					]
-				}
-			]
-		},
-		{
-			"id": "jake",
-			"abilities": [
-				{
-					"kind": "passive",
-					"label": "Passif",
-					"name": "Grown in the UK",
-					"blocks": [{ "text": "Lorsque Jake atteint 100 PV ou moins, il ne subit plus que 50 % des dégâts reçus." }]
-				},
-				{
-					"kind": "ability1",
-					"label": "Capacité 1",
-					"name": "Stab",
-					"blocks": [{ "text": "Jake poignarde 6 fois de suite. Lancez 6d6 : la somme de tous les dés correspond aux dégâts infligés à la cible de son choix." }]
-				},
-				{
-					"kind": "ability2",
-					"label": "Capacité 2",
-					"name": "Titan",
-					"blocks": [{ "text": "Jake s’applique Tunnel. Jusqu’à son prochain tour, il réciproque à la source 100 % des dégâts qui lui sont infligés." }]
-				},
-				{
-					"kind": "ultimate",
-					"label": "Ultime",
-					"name": "Copypasta",
-					"blocks": [{ "text": "Jake écrit des horreurs sur une Persona de son choix. Il choisit l’une des deux options de dégâts : infliger 75 dégâts fixes, ou lancer 15d6 + 30 et infliger le total obtenu." }]
 				}
 			]
 		},
@@ -1019,8 +1030,8 @@
 				{
 					"kind": "ability2",
 					"label": "Capacité 2",
-					"name": "Persuasive Lure",
-					"blocks": [{ "text": "Kenny vole la première capacité de n’importe quelle Persona et l’utilise sur la Persona de son choix. Il sacrifie 5 % de ses PV max par point de Tweak que coûte la capacité volée." }]
+					"name": "Peer Pressure",
+					"blocks": [{ "text": "Kenny sacrifie 5 % de ses PV max pour infliger à une carte adverse de son choix des dégâts égaux à 10 % des PV max de cette carte. Kenny doit conserver au moins 1 PV." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1028,7 +1039,7 @@
 					"name": "KENNY CURSE",
 					"blocks": [
 						{ "text": "Kenny maudit l’équipe adverse. Pendant ce tour, chaque Persona adverse subit 50 dégâts, plus des dégâts supplémentaires égaux à 20 % des PV manquants de Kenny." },
-						{ "text": "Il peut également utiliser n’importe quel effet actif des Objets adverses." }
+						{ "text": "Si les adversaires ont Ténacité, Kenny peut en copier l’effet pour lui ou un allié ce tour-ci. La première frappe mortelle laisse la cible à 1 PV." }
 					]
 				}
 			]
@@ -1088,7 +1099,7 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Charbaise",
-					"blocks": [{ "text": "Lancez 2d6. Charbel choisit l’un des deux dés et inflige à la cible de son choix des dégâts égaux à 10 fois son résultat. Il subit ensuite des dégâts égaux à 10 fois le résultat de l’autre dé." }]
+					"blocks": [{ "text": "Charbel choisit un adversaire. Le jeu lance automatiquement 2d6 en secret. L’adversaire subit 10 fois le plus grand résultat en dégâts et Charbel subit 10 fois le plus petit." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1128,7 +1139,7 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "ETIGLAAAAAAAD",
-					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Chaque Persona adverse reçoit une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge inflige 1 dégât." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 8 dégâts par tour pendant 5 tours." }]
+					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Etiglad inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant reçoit une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, le Poison inflige 1 dégât à la fois, une fois par charge." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 1 dégât par tour pendant 5 tours." }]
 				}
 			]
 		},
@@ -1220,8 +1231,8 @@
 				{
 					"kind": "ability2",
 					"label": "Capacité 2",
-					"name": "Heal me Daddy",
-					"blocks": [{ "text": "Antoine se soigne ou soigne son allié de 2d6 PV." }, { "text": "Après chaque utilisation, cette capacité gagne 1d6 de soin pour le reste de la partie." }, { "label": "Progression", "text": "2d6, puis 3d6, puis 4d6…" }]
+					"name": "Boyfriend Duty",
+					"blocks": [{ "text": "Antoine gagne Tunnel et réduit de 50 % les dégâts qu’il subit jusqu’à la fin du prochain tour adverse." }]
 				},
 				{
 					"kind": "ultimate",

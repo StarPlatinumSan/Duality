@@ -4,7 +4,7 @@ import "./RangeChoiceDialog.css";
 
 type RangeChoiceDialogProps = {
 	title: string;
-	description: string;
+	description: string | ((value: number) => string);
 	valueLabel: string;
 	unit: string;
 	confirmLabel: string;
@@ -13,7 +13,7 @@ type RangeChoiceDialogProps = {
 	max: number;
 	initialValue?: number;
 	onConfirm: (value: number) => void;
-	onCancel?: () => void;
+	onCancel: () => void;
 };
 
 export default function RangeChoiceDialog({ title, description, valueLabel, unit, confirmLabel, cancelLabel, min, max, initialValue = min, onConfirm, onCancel }: RangeChoiceDialogProps) {
@@ -27,15 +27,15 @@ export default function RangeChoiceDialog({ title, description, valueLabel, unit
 			className="range-choice-backdrop"
 			role="presentation"
 			onPointerDown={(event) => {
-				if (event.target === event.currentTarget) onCancel?.();
+				if (event.target === event.currentTarget) onCancel();
 			}}
 		>
-			<section className="range-choice-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+			<section onKeyDown={(event) => { if (event.key === "Escape") onCancel(); }} className="range-choice-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
 				<header>
 					<span>{valueLabel}</span>
 					<h2 id={titleId}>{title}</h2>
 				</header>
-				<p id={descriptionId}>{description}</p>
+				<p id={descriptionId}>{typeof description === "function" ? description(value) : description}</p>
 				<div className="range-choice-value" aria-live="polite">
 					<strong>{value}</strong>
 					<span>{unit}</span>
@@ -56,7 +56,7 @@ export default function RangeChoiceDialog({ title, description, valueLabel, unit
 					</span>
 				</label>
 				<footer>
-					{onCancel && <button type="button" onClick={onCancel}>{cancelLabel}</button>}
+					<button type="button" onClick={onCancel}>{cancelLabel}</button>
 					<button className="confirm" type="button" autoFocus onClick={() => onConfirm(value)}>{confirmLabel}</button>
 				</footer>
 			</section>

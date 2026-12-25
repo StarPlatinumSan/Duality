@@ -1,3 +1,4 @@
+import type { CatalogId } from "./catalog";
 import en from "./en.json";
 import fr from "./fr.json";
 import { personaDefinitions, type AbilityKind, type PersonaCost, type PersonaSubclass } from "./personas";
@@ -169,6 +170,7 @@ export type GameContent = {
 		boundTo: string;
 		emptyObject: string;
 		emptyReaction: string;
+		defaultReaction: { name: string; description: string };
 		confirm: string;
 		inertExplanation: string;
 		playtestEffect: string;
@@ -187,11 +189,8 @@ export type GameContent = {
 		notEnoughTweak: string;
 		miss: string;
 		immune: string;
-		jesusPassiveTitle: string;
-		jesusPassiveDescription: string;
-		jesusPassiveValue: string;
-		jesusPassiveUnit: string;
-		jesusPassiveConfirm: string;
+		showBoard: string;
+		viewResult: string;
 		jesusAbilityOneHint: string;
 		jesusAbilityTwoHint: string;
 		jesusUltimateHint: string;
@@ -270,8 +269,8 @@ export type GameContent = {
 			noResults: string;
 		};
 		personaGroups: { id: PersonaSubclass; label: string; personaIds: string[] }[];
-		object: { type: string; badge: string; name: string; description: string };
-		reaction: { type: string; badge: string; name: string; description: string };
+		cards: Record<CatalogId, { name: string; description: string; badge?: string }>;
+		rarities: string[];
 		synergies: SynergyCategory[];
 	};
 	personas: Persona[];

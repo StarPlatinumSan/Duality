@@ -6,7 +6,7 @@ export type CombatImpact = {
 	x: number;
 	y: number;
 	value: number;
-	kind: "damage" | "burn" | "heal" | "miss" | "immune" | "tweak";
+	kind: "damage" | "burn" | "poison" | "slash" | "heal" | "miss" | "immune" | "tweak";
 	label?: string;
 };
 

@@ -102,6 +102,7 @@
 		"boundTo": "Bound to {name}",
 		"emptyObject": "Empty Object slot",
 		"emptyReaction": "Empty Reaction slot",
+		"defaultReaction": { "name": "Cig", "description": "Spend 1 Tweak to heal a card for 20 HP." },
 		"confirm": "Confirm",
 		"inertExplanation": "An Inert Persona can no longer use abilities. They keep their remaining HP, can still take damage, and generate Tweak until defeated.",
 		"playtestEffect": "Current playtest effect",
@@ -120,12 +121,9 @@
 		"notEnoughTweak": "Not enough Tweak",
 		"miss": "Miss",
 		"immune": "Immune",
-		"jesusPassiveTitle": "Place your bet",
-		"jesusPassiveDescription": "Jesus is below half HP. Choose 0 to 30 HP to sacrifice. The same amount is added to Gambling's Power damage.",
-		"jesusPassiveValue": "HP sacrifice",
-		"jesusPassiveUnit": "HP",
-		"jesusPassiveConfirm": "Confirm bet",
-		"jesusAbilityOneHint": "Spend 3 Tweak. The game secretly rolls 1d6 and immediately resolves Gambling's Power against the resulting target.",
+		"showBoard": "Show board",
+		"viewResult": "Result",
+		"jesusAbilityOneHint": "Random target. Base damage is 35, or 60 if Bet rolled a 4 this turn.",
 		"jesusAbilityTwoHint": "Spend 8 Tweak, take 20 damage, then permanently destroy an opposing Object.",
 		"jesusUltimateHint": "For the next 5 turns, Jesus secretly has a 50% chance each turn to ignore all damage.",
 		"jesusDestroyPrompt": "Destroy an enemy Object",
@@ -299,17 +297,69 @@
 			{ "id": "assassin", "label": "Assassin" },
 			{ "id": "support", "label": "Support" }
 		],
-		"object": {
-			"type": "Object",
-			"badge": "Defensive",
-			"name": "Tenacity",
-			"description": "When a card suffers lethal damage, it stays at 1 HP instead of dying. Single use."
-		},
-		"reaction": {
-			"type": "Reaction",
-			"badge": "1 Tweak",
-			"name": "Cig",
-			"description": "Spend 1 Tweak to heal a card for 20 HP."
+		"rarities": ["Common", "Rare", "Very rare", "Epic", "Legendary"],
+		"cards": {
+			"tenacity": {
+				"name": "Tenacity",
+				"description": "When a card suffers lethal damage, it stays at 1 HP instead of dying. Single use.",
+				"badge": "Defensive"
+			},
+			"tooFar": {
+				"name": "Too far",
+				"description": "While Too far is in your Object deck, gain 1 extra Tweak per turn. Each time a Persona dies or becomes Inert, double the bonus, up to 4 Tweak per turn.",
+				"badge": "Tweak"
+			},
+			"chalet": {
+				"name": "Chalet",
+				"description": "While Chalet is in your Object deck, you have a 5% chance to gain 10 Tweak each turn.",
+				"badge": "Tweak"
+			},
+			"chezParee": {
+				"name": "Chez Parée",
+				"description": "While Chez Parée is in your Object deck, you have a 1% chance each turn to restore one of your two Personas to full HP.",
+				"badge": "Healing"
+			},
+			"toppe": {
+				"name": "Toppe",
+				"description": "Spend this card to restore 20 HP to a Persona of your choice."
+			},
+			"biere": {
+				"name": "Bière",
+				"description": "Spend this card to gain 2 Tweak."
+			},
+			"choix": {
+				"name": "Choix",
+				"description": "Spend this card and choose a Persona. Deal 25 damage to them or restore 25 HP."
+			},
+			"cigar": {
+				"name": "Cigar",
+				"description": "Spend this card and 1 Tweak to restore 50 HP to a Persona of your choice.",
+				"badge": "1 Tweak"
+			},
+			"stun": {
+				"name": "Stun",
+				"description": "Spend this card to stun a Persona of your choice for 1 turn."
+			},
+			"tunnel": {
+				"name": "Tunnel",
+				"description": "Spend this card to apply Tunnel to a friendly Persona of your choice."
+			},
+			"bat": {
+				"name": "Bat",
+				"description": "Spend this card to restore 20 HP to each of your two Personas."
+			},
+			"pisse": {
+				"name": "Pisse par terre",
+				"description": "Spend this card to stun both opposing Personas for 1 turn."
+			},
+			"mush": {
+				"name": "Mush",
+				"description": "Spend this card to steal 2 Tweak from the opponent. If they have less than 2, instead restore 40 HP to each of your Personas and gain 2 Tweak."
+			},
+			"metamorphose": {
+				"name": "Métamorphose",
+				"description": "If you have this card in hand when one of your Personas dies, transform that Persona into a different random Persona."
+			}
 		},
 		"synergies": [
 			{
@@ -337,7 +387,7 @@
 					{
 						"personas": [
 							{ "name": "Gabriel", "role": "Tank" },
-							{ "name": "Jake", "role": "Tank" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Coming Soon ...",
 						"interaction": "Coming Soon ..."
@@ -361,7 +411,7 @@
 					{
 						"personas": [
 							{ "name": "Samuel", "role": "Assassin" },
-							{ "name": "Jake", "role": "Tank" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Coming Soon ...",
 						"interaction": "Coming Soon ..."
@@ -393,7 +443,7 @@
 					{
 						"personas": [
 							{ "name": "Charbel", "role": "Tank" },
-							{ "name": "Antoine", "role": "Support" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Coming Soon ...",
 						"interaction": "Coming Soon ..."
@@ -472,7 +522,7 @@
 					},
 					{
 						"personas": [
-							{ "name": "Jake", "role": "Carry" },
+							{ "name": "Antoine", "role": "Tank" },
 							{ "name": "Andrei", "role": "Support" }
 						],
 						"result": "Coming Soon ...",
@@ -536,14 +586,6 @@
 					},
 					{
 						"personas": [
-							{ "name": "Samuel", "role": "Carry" },
-							{ "name": "Antoine", "role": "Support" }
-						],
-						"result": "Coming Soon ...",
-						"interaction": "Coming Soon ..."
-					},
-					{
-						"personas": [
 							{ "name": "Seb", "role": "Carry" },
 							{ "name": "Gabriel", "role": "Support" }
 						],
@@ -553,7 +595,7 @@
 					{
 						"personas": [
 							{ "name": "Victor", "role": "Carry" },
-							{ "name": "Antoine", "role": "Support" }
+							{ "name": "Antoine", "role": "Tank" }
 						],
 						"result": "Coming Soon ...",
 						"interaction": "Coming Soon ..."
@@ -586,8 +628,8 @@
 					"name": "Fever",
 					"blocks": [
 						{ "text": "Andrei flips a coin to determine his target:" },
-						{ "items": ["Heads: left opposing Persona.", "Tails: right opposing Persona."] },
-						{ "text": "Deals 25 damage, plus 10 additional damage for each Choice card in the discard pile." }
+						{ "items": ["Heads: Left opposing Persona.", "Tails: Right opposing Persona."] },
+						{ "text": "Deals 25 damage. The Choice card bonus is currently disabled." }
 					]
 				},
 				{
@@ -595,9 +637,8 @@
 					"label": "Ability 2",
 					"name": "Tweak Créatif",
 					"blocks": [
-						{ "text": "Andrei rolls 2d6 and gains Tweak equal to the sum for the current turn." },
-						{ "text": "He then targets an opposing Persona and deals damage equal to 10 times the sum rolled." },
-						{ "label": "At 100 HP or less", "text": "Roll 3d6 instead." }
+						{ "text": "Andrei rolls 1d6 and gains that much Tweak for this turn." },
+						{ "text": "He then deals 10 times the roll in damage to an opponent of his choice." }
 					]
 				},
 				{
@@ -690,25 +731,25 @@
 					"kind": "passive",
 					"label": "Passive",
 					"name": "Fox",
-					"blocks": [{ "text": "Once per game, Oscar may activate this Passive as a Reaction to an attack or ability that hits him. He completely negates that attack or ability's damage." }]
+					"blocks": [{ "text": "The first attack that would eliminate Oscar leaves him at 1 HP. This triggers once per match." }]
 				},
 				{
 					"kind": "ability1",
 					"label": "Ability 1",
-					"name": "Little Prince",
-					"blocks": [{ "text": "Oscar chooses one of two effects:" }, { "items": ["Option 1: Deal 10 damage to every card on the field, including himself and his ally.", "Option 2: Oscar and his ally each restore 10 HP."] }]
+					"name": "Heal me Daddy",
+					"blocks": [{ "text": "Oscar heals himself or his ally for 2d6 HP." }, { "text": "After each use, this ability gains one extra healing die for the rest of the match." }, { "label": "Progression", "text": "2d6, then 3d6, then 4d6…" }]
 				},
 				{
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "Bunny Hop",
-					"blocks": [{ "text": "Oscar performs a bunny hop on a Persona of his choice, dealing 50 damage." }]
+					"blocks": [{ "text": "Oscar performs a bunny hop on a Persona of his choice, dealing 50 damage." }, { "text": "After each use, Oscar has a 50% chance to gain Tunnel for the next opposing turn." }]
 				},
 				{
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "Traveler",
-					"blocks": [{ "text": "Oscar leaves on a journey.", "italic": true }, { "text": "If his ally is Inert, they immediately become Active again and regain access to all abilities." }]
+					"blocks": [{ "text": "Oscar leaves on a journey.", "italic": true }, { "text": "Oscar can only use Traveler with a living Inert ally. They immediately become Active again, recover their passive and abilities, and lose Stun. Oscar becomes Inert." }]
 				}
 			]
 		},
@@ -862,7 +903,8 @@
 					"label": "Passive",
 					"name": "Bet",
 					"blocks": [
-						{ "text": "When Jesus is below half HP, he may sacrifice up to 30 HP to increase the damage of Gambling's Power at a 1:1 ratio: each HP sacrificed adds 1 damage, for a maximum of +30 damage. The amount must be chosen before rolling." }
+						{ "text": "At the start of each of his Duo’s turns, if Jesus is below 50% of his max HP, he rolls 1d6 at the casino." },
+						{ "items": ["1: Jesus dies immediately.", "2: Jesus deals 1–35 damage to his ally.", "3: The Duo gains 1 Tweak.", "4: Gambling’s Power deals 60 damage this turn.", "5: Jesus and his ally each recover 50 HP.", "6: Jackpot! Jesus is invincible during the next opposing turn."] }
 					]
 				},
 				{
@@ -870,8 +912,8 @@
 					"label": "Ability 1",
 					"name": "Gambling's Power",
 					"blocks": [
-						{ "text": "Jesus rolls 1d6 to determine his target:" },
-						{ "items": ["1-2: Deals 35 damage to his ally if they are still alive.", "3-4: Deals 35 damage to the left opposing Persona.", "5-6: Deals 35 damage to the right opposing Persona."] }
+						{ "text": "Jesus rolls 1d6 for his target. Damage increases from 35 to 60 if Bet rolled a 4 this turn." },
+						{ "items": ["1-2: Deals the damage to his ally if they are still alive.", "3-4: Deals the damage to the left opposing Persona.", "5-6: Deals the damage to the right opposing Persona."] }
 					]
 				},
 				{
@@ -884,7 +926,7 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "Tarzan's Potential",
-					"blocks": [{ "text": "For the next 5 turns, Jesus has a 50% chance each turn to be immune to all damage." }, { "text": "In addition, when he rolls a 6 for Gambling's Power, he chooses his target and deals 70 damage instead." }]
+					"blocks": [{ "text": "For the next 5 turns, Jesus has a 50% chance each turn to be immune to all damage." }, { "text": "In addition, when he rolls a 6 for Gambling's Power, he chooses his target and deals 70 damage instead, or 60 if Bet rolled a 4 this turn." }]
 				}
 			]
 		},
@@ -919,35 +961,6 @@
 						{ "text": "After using 4D Artist, the directions of 2D Art are reversed: it deals 20 damage to the card on Gabriel’s right and damage equal to 5 times his Eyes to the card on his left." },
 						{ "text": "Gabriel does not become Inert after using this ability." }
 					]
-				}
-			]
-		},
-		{
-			"id": "jake",
-			"abilities": [
-				{
-					"kind": "passive",
-					"label": "Passive",
-					"name": "Grown in the UK",
-					"blocks": [{ "text": "When Jake reaches 100 HP or less, he only takes 50% of incoming damage." }]
-				},
-				{
-					"kind": "ability1",
-					"label": "Ability 1",
-					"name": "Stab",
-					"blocks": [{ "text": "Jake stabs 6 times in a row. Roll 6d6; the sum of all rolls is the damage dealt to his chosen target." }]
-				},
-				{
-					"kind": "ability2",
-					"label": "Ability 2",
-					"name": "Titan",
-					"blocks": [{ "text": "Jake applies Tunnel to himself. Until the next turn, he reflects 100% of the damage dealt to him equally to its source." }]
-				},
-				{
-					"kind": "ultimate",
-					"label": "Ultimate",
-					"name": "Copypasta",
-					"blocks": [{ "text": "Jake writes horrors about a Persona of his choice. He chooses one of two damage options: deal a flat 75 damage, or roll 15d6 + 30 and deal the resulting total." }]
 				}
 			]
 		},
@@ -1004,8 +1017,8 @@
 				{
 					"kind": "ability2",
 					"label": "Ability 2",
-					"name": "Persuasive Lure",
-					"blocks": [{ "text": "Kenny steals any Persona’s first ability and uses it on a Persona of his choice. He pays 5% of his maximum HP for each Tweak the stolen ability costs." }]
+					"name": "Peer Pressure",
+					"blocks": [{ "text": "Kenny sacrifices 5% of his max HP to deal damage equal to 10% of the chosen enemy’s max HP. Kenny must keep at least 1 HP." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1013,7 +1026,7 @@
 					"name": "KENNY CURSE",
 					"blocks": [
 						{ "text": "Kenny curses the opposing team. During that turn, each opposing Persona takes 50 damage plus additional damage equal to 20% of Kenny’s missing HP." },
-						{ "text": "He may also use any active effect from the opponents’ Objects." }
+						{ "text": "If the opponents have Tenacity, Kenny may copy its effect onto himself or an ally this turn. The first lethal hit leaves that Persona at 1 HP." }
 					]
 				}
 			]
@@ -1070,7 +1083,7 @@
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "Charbaise",
-					"blocks": [{ "text": "Roll 2d6. Charbel chooses one die and deals damage equal to 10 times its result to a target of his choice. He then takes damage equal to 10 times the other die’s result." }]
+					"blocks": [{ "text": "Charbel chooses an opponent. The game secretly rolls 2d6. The opponent takes 10 times the higher roll in damage and Charbel takes 10 times the lower roll." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1110,7 +1123,7 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "ETIGLAAAAAAAD",
-					"blocks": [{ "text": "Etiglad pukes up all the hard liquor he chugged.", "italic": true }, { "text": "Each opposing Persona gains Poison stacks equal to the current turn number." }, { "text": "Each stack deals 1 damage at the start of each of the next 5 game turns." }, { "label": "Example", "text": "On turn 8, each opponent takes 8 damage per turn for 5 turns." }]
+					"blocks": [{ "text": "Etiglad pukes up all the hard liquor he chugged.", "italic": true }, { "text": "Etiglad immediately deals 20 damage to each opposing Persona. Survivors gain one Poison stack per game turn, including the current turn." }, { "text": "At the start of each of the next 5 game turns, Poison deals 1 damage at a time, once per stack." }, { "label": "Example", "text": "On turn 8, each opponent takes 20 damage immediately, then eight 1-damage ticks per turn for 5 turns." }]
 				}
 			]
 		},
@@ -1202,8 +1215,8 @@
 				{
 					"kind": "ability2",
 					"label": "Ability 2",
-					"name": "Heal me Daddy",
-					"blocks": [{ "text": "Antoine heals himself or his ally for 2d6 HP." }, { "text": "After each use, this ability gains one extra healing die for the rest of the match." }, { "label": "Progression", "text": "2d6, then 3d6, then 4d6…" }]
+					"name": "Boyfriend Duty",
+					"blocks": [{ "text": "Antoine gains Tunnel and takes 50% less damage through the end of the next opposing turn." }]
 				},
 				{
 					"kind": "ultimate",

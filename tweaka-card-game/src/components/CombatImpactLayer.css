@@ -47,6 +47,38 @@
 	filter: drop-shadow(0 0 0.8rem rgba(144, 111, 220, 0.58));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+	.combat-impact.is-slash::before,
+	.combat-impact.is-slash::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		width: clamp(72px, 12vw, 144px);
+		height: 4px;
+		background: linear-gradient(90deg, transparent, #fff6de 30% 70%, transparent);
+		filter: drop-shadow(0 0 5px #ff2445);
+		rotate: 45deg;
+		animation: samurai-cut 300ms ease-out both;
+	}
+
+	.combat-impact.is-slash::after {
+		rotate: -45deg;
+		animation-delay: 75ms;
+	}
+
+	@keyframes samurai-cut {
+		from { clip-path: inset(0 100% 0 0); }
+		35% { clip-path: inset(0); opacity: 1; }
+		to { clip-path: inset(0); opacity: 0; }
+	}
+}
+
+.combat-impact.is-poison {
+	color: #83ff70;
+	filter: drop-shadow(0 0 0.7rem rgba(66, 234, 77, 0.72));
+	animation-duration: 560ms;
+}
+
 .combat-impact.is-burn {
 	color: #ff9a3d;
 	filter: drop-shadow(0 0 0.7rem rgba(255, 78, 28, 0.68));
