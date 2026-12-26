@@ -2028,8 +2028,9 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					if (!commit()) return;
 					if (first) attackTarget(source, target, 10);
 					else
-						rollCombatDice(title, tr("Heal Xi by the HP her target loses.", "Xi récupère autant de PV que la cible en perd."), 4, ({ total }) => {
-							healPersona(source, attackTarget(source, target, total));
+						rollCombatDice(title, tr("Xi and her ally each recover as much HP as the target loses.", "Xi et son allié récupèrent chacun autant de PV que la cible en perd."), 6, ({ total }) => {
+							const damage = attackTarget(source, target, total);
+							for (const ally of livingTeam(source.player)) healPersona(ally, damage);
 						});
 				});
 				break;
@@ -2417,7 +2418,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const resolveJesusGamblingPower = (player: PlayerIndex, sourcePersonaId: string, roll: number, ultimateActive: boolean) => {
 		const source = { player, personaId: sourcePersonaId };
 		const kit = readPersona(source)?.kit;
-		const intendedDamage = kit?.casinoTurn === turnRef.current && kit.casinoRoll === 4 ? 60 : ultimateActive && roll === 6 ? 70 : 35;
+		const intendedDamage = kit?.casinoTurn === turnRef.current && kit.casinoRoll === 4 ? 60 : ultimateActive && roll === 6 ? 70 : 40;
 		if (ultimateActive && roll === 6) {
 			const opponent: PlayerIndex = player === 0 ? 1 : 0;
 			const livingTargets = battleTeams?.[opponent].filter((persona) => persona.currentHp > 0) ?? [];

@@ -120,7 +120,7 @@
 		"immune": "Immune",
 		"showBoard": "Show board",
 		"viewResult": "Result",
-		"jesusAbilityOneHint": "Random target. Base damage is 35, or 60 if Bet rolled a 4 this turn.",
+		"jesusAbilityOneHint": "Random target. Base damage is 40, or 60 if Bet rolled a 4 this turn.",
 		"jesusAbilityTwoHint": "Spend 8 Tweak, take 20 damage, then permanently destroy an opposing Object.",
 		"jesusUltimateHint": "For the next 5 turns, Jesus secretly has a 50% chance each turn to ignore all damage.",
 		"jesusDestroyPrompt": "Destroy an enemy Object",
@@ -372,7 +372,7 @@
 					{
 						"personas": [
 							{ "name": "Yan", "role": "Assassin" },
-							{ "name": "Xi", "role": "DPS" }
+							{ "name": "Xi", "role": "Support" }
 						],
 						"result": "Coming Soon ...",
 						"interaction": "Coming Soon ..."
@@ -843,7 +843,7 @@
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "Ping",
-					"blocks": [{ "text": "Xi rolls 4d6 and deals a burst of damage equal to the sum of the four dice." }, { "text": "She then restores HP equal to the damage dealt." }, { "label": "Damage and healing", "text": "4 to 24 HP." }]
+					"blocks": [{ "text": "Xi rolls 6d6 and deals a burst of damage equal to the sum of the six dice." }, { "text": "Xi and her living ally each recover HP equal to the HP the target lost." }, { "label": "Base damage", "text": "6 to 36 HP." }]
 				},
 				{
 					"kind": "ultimate",
@@ -905,7 +905,7 @@
 					"label": "Ability 1",
 					"name": "Gambling's Power",
 					"blocks": [
-						{ "text": "Jesus rolls 1d6 for his target. Damage increases from 35 to 60 if Bet rolled a 4 this turn." },
+						{ "text": "Jesus rolls 1d6 for his target. Damage increases from 40 to 60 if Bet rolled a 4 this turn." },
 						{ "items": ["1-2: Deals the damage to his ally if they are still alive.", "3-4: Deals the damage to the left opposing Persona.", "5-6: Deals the damage to the right opposing Persona."] }
 					]
 				},

@@ -120,7 +120,7 @@
 		"immune": "Immunisé",
 		"showBoard": "Voir le plateau",
 		"viewResult": "Résultat",
-		"jesusAbilityOneHint": "La cible est tirée au sort. Dégâts de base : 35, ou 60 si Bet a donné un 4 ce tour-ci.",
+		"jesusAbilityOneHint": "La cible est tirée au sort. Dégâts de base : 40, ou 60 si Bet a donné un 4 ce tour-ci.",
 		"jesusAbilityTwoHint": "Dépensez 8 Tweak, subissez 20 dégâts, puis détruisez définitivement un Objet adverse.",
 		"jesusUltimateHint": "Pendant les 5 prochains tours, Jesus a secrètement 50 % de chances par tour d'ignorer tous les dégâts.",
 		"jesusDestroyPrompt": "Détruisez un Objet adverse",
@@ -375,7 +375,7 @@
 					{
 						"personas": [
 							{ "name": "Yan", "role": "Assassin" },
-							{ "name": "Xi", "role": "DPS" }
+							{ "name": "Xi", "role": "Support" }
 						],
 						"result": "Bientôt ...",
 						"interaction": "Bientôt ..."
@@ -853,7 +853,7 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Ping",
-					"blocks": [{ "text": "Xi lance 4 dés 6 et inflige une rafale de dégâts équivalente à la somme des quatre dés." }, { "text": "Elle récupère ensuite autant de PV que de dégâts infligés." }, { "label": "Dégâts et soins", "text": "4 à 24 PV." }]
+					"blocks": [{ "text": "Xi lance 6 dés à 6 faces et inflige une rafale de dégâts équivalente à la somme des six dés." }, { "text": "Xi et son allié encore en vie récupèrent chacun autant de PV que la cible en a perdu." }, { "label": "Dégâts de base", "text": "6 à 36 PV." }]
 				},
 				{
 					"kind": "ultimate",
@@ -915,7 +915,7 @@
 					"label": "Capacité 1",
 					"name": "Gambling's Power",
 					"blocks": [
-						{ "text": "Jesus lance 1d6 pour déterminer sa cible. Les dégâts passent de 35 à 60 si Bet a donné un 4 ce tour-ci." },
+						{ "text": "Jesus lance 1d6 pour déterminer sa cible. Les dégâts passent de 40 à 60 si Bet a donné un 4 ce tour-ci." },
 						{ "items": ["1-2 : Inflige les dégâts à son allié, s’il est encore en vie.", "3-4 : Inflige les dégâts à la Persona adverse de gauche.", "5-6 : Inflige les dégâts à la Persona adverse de droite."] }
 					]
 				},
