@@ -5,6 +5,7 @@ import { contentByLanguage, type BestiarySection, type GameContent, type Languag
 import CombatImpactLayer, { type CombatImpact } from "./components/CombatImpactLayer";
 import DiceRollOverlay, { type DiceRollResult } from "./components/DiceRollOverlay";
 import RangeChoiceDialog from "./components/RangeChoiceDialog";
+import { catalog } from "./data/catalog";
 import BestiaryCards from "./components/BestiaryCards";
 import {
 	battleAbilities,
@@ -476,11 +477,10 @@ function getMatchResult(teams: BattleTeams): MatchResult | null {
 	if (one === two) return "draw";
 	return one > two ? 0 : 1;
 }
-type BattleObjectId = "tenacity" | "lucky-token" | "reinforced-flask";
+type BattleObjectId = (typeof catalog.objects)[number]["id"];
 type BattleObjectSlots = (BattleObjectId | null)[];
 type BattleObjects = [BattleObjectSlots, BattleObjectSlots];
 type PendingPlayAction =
-	| { kind: "bind-tenacity"; player: PlayerIndex }
 	| { kind: "destroy-object"; sourcePlayer: PlayerIndex; targetPlayer: PlayerIndex }
 	| { kind: "kit-target"; prompt: string; allows: (target: Combatant, hp: number) => boolean; resolve: (target: Combatant) => void; required: boolean }
 	| null;
@@ -636,21 +636,24 @@ function CombatChoiceDialog({ title, description, children, cancelLabel, onCance
 	);
 }
 
-function createBattleObjects(teams?: BattleTeams): BattleObjects {
-	const slots = (side: PlayerIndex): BattleObjectSlots => {
-		const objects: BattleObjectSlots = ["tenacity", "lucky-token", "reinforced-flask"];
-		if (teams?.[side].some((card) => passiveOf(card) === "marion")) objects.push(null);
-		return objects;
-	};
-	return [slots(0), slots(1)];
+function objectCapacity(hasMarion: boolean) {
+	return hasMarion ? 4 : 3;
 }
 
-function getBattleObjectDetails(content: GameContent, objectId: BattleObjectId) {
-	if (objectId === "tenacity") return content.bestiary.cards.tenacity;
-	if (objectId === "lucky-token") return { name: content.playtest.placeholderObjectOne, description: content.playtest.placeholderObjectOneDescription };
-	return { name: content.playtest.placeholderObjectTwo, description: content.playtest.placeholderObjectTwoDescription };
+function emptyDecks(): BattleObjects {
+	return [[null, null, null], [null, null, null]];
 }
 
+function ObjectIcon({ id }: { id: BattleObjectId }) {
+	const art = catalog.objects.find((entry) => entry.id === id);
+	if (!art) return null;
+	return (
+		<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+			<path d={art.outline} />
+			<path d={art.detail} />
+		</svg>
+	);
+}
 function findSynergy(content: GameContent, personaIds: string[]) {
 	if (personaIds.length !== 2) return null;
 	const selectedNames = personaIds.map((personaId) => content.personas.find((persona) => persona.id === personaId)?.name).filter(Boolean) as string[];
@@ -682,7 +685,9 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const [openPlayerPanel, setOpenPlayerPanel] = useState<{ player: PlayerIndex; kind: "reactions" | "objects" } | null>(null);
 	const [reactionDecks, setReactionDecks, liveReactions] = useCombatState<[ReactionDeck, ReactionDeck]>([createReactionDeck(), createReactionDeck()]);
 	const [pendingAction, setPendingAction] = useState<PendingPlayAction>(null);
-	const [tenacityBindings, setTenacityBindings, liveBindings] = useCombatState<[string | null, string | null]>([null, null]);
+	const [chosenObjects, setChosenObjects] = useState<BattleObjects>(emptyDecks);
+	const [objectPicker, setObjectPicker] = useState<{ player: PlayerIndex; slot: number } | null>(null);
+	const [tooFarBonus, setTooFarBonus, bonusRef] = useCombatState(1);
 	const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(null);
 	const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
 	const leaveMatchRef = useRef<HTMLDialogElement>(null);
@@ -694,7 +699,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const [activeJesusUltimates, setActiveJesusUltimates] = useState<Record<string, boolean>>({});
 	const [matchPrompt, setMatchPrompt] = useState<"leave" | "surrender" | null>(null);
 	const [surrenderWinner, setSurrenderWinner] = useState<PlayerIndex | null>(null);
-	const [battleObjects, setBattleObjects, liveObjects] = useCombatState<BattleObjects>(createBattleObjects());
+	const [battleObjects, setBattleObjects, liveObjects] = useCombatState<BattleObjects>(emptyDecks());
 	const [combatChoice, setCombatChoice] = useState<CombatChoice | null>(null);
 	const [combatRange, setCombatRange] = useState<CombatRange | null>(null);
 	const [combatRoll, setCombatRoll] = useState<CombatRoll | null>(null);
@@ -963,9 +968,43 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		[],
 	);
 
+	const readyToPlay = selectedTeams.every((team, side) => {
+		const slots = chosenObjects[side];
+		return team.every(Boolean) && slots.length === objectCapacity(team.includes("marion"))
+			&& slots.every(Boolean) && new Set(slots).size === slots.length;
+	});
+
+	const changeTeams = (edit: (teams: SelectedTeams) => SelectedTeams) => {
+		const next = edit(selectedTeams);
+		setSelectedTeams(next);
+		setChosenObjects((current) => {
+			const resize = (player: PlayerIndex) => Array.from(
+				{ length: objectCapacity(next[player].includes("marion")) },
+				(_, index) => current[player][index] ?? null,
+			);
+			return [resize(0), resize(1)];
+		});
+	};
+
+	const chooseObject = (id: BattleObjectId) => {
+		if (!objectPicker) return;
+		const { player, slot } = objectPicker;
+		const slots = [...chosenObjects[player]];
+		const previous = slots.indexOf(id);
+		if (previous === slot || (previous >= 0 && !slots[slot])) return;
+		if (previous >= 0) slots[previous] = slots[slot];
+		slots[slot] = id;
+		const next: BattleObjects = [...chosenObjects];
+		next[player] = slots;
+		setChosenObjects(next);
+		const empty = slots.indexOf(null);
+		setObjectPicker(empty < 0 ? null : { player, slot: empty });
+	};
+
+
 	const togglePersona = (persona: Persona) => {
 		if (persona.placeholder) return;
-		setSelectedTeams((current) => {
+		changeTeams((current) => {
 			const next: SelectedTeams = [[...current[0]], [...current[1]]];
 			const selected = next[activePicker];
 			const selectedIndex = selected.indexOf(persona.id);
@@ -986,7 +1025,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 	const selectPersonaForSlot = (persona: Persona) => {
 		if (!personaPicker || persona.placeholder) return;
-		setSelectedTeams((current) => {
+		changeTeams((current) => {
 			const next: SelectedTeams = [[...current[0]], [...current[1]]];
 			const team = next[personaPicker.player];
 			const existingIndex = team.indexOf(persona.id);
@@ -1001,7 +1040,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const startBattle = () => {
 		setSurrenderWinner(null);
 		setMatchPrompt(null);
-		if (!selectedTeams.every((team) => team.every(Boolean))) return;
+		if (!readyToPlay) return;
 		const teams = selectedTeams.map((team) =>
 			team
 				.filter((personaId): personaId is string => Boolean(personaId))
@@ -1024,8 +1063,8 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		interruptedTurn.current = 0;
 		actionsThisTurn.current = 0;
 		setPendingAction(null);
-		setTenacityBindings([null, null]);
-		setBattleObjects(createBattleObjects(teams));
+		setTooFarBonus(1);
+		setBattleObjects(chosenObjects);
 		setPendingUltimate(null);
 		setReviewBoard(false);
 		setVictorRoll(null);
@@ -1174,9 +1213,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			next[player][slot] = null;
 			return next;
 		});
-		if (object === "tenacity") {
-			setTenacityBindings((current) => (player === 0 ? [null, current[1]] : [current[0], null]));
-		}
 	};
 
 	const rollAttackCrit = (source: Combatant, basePercent = 0) => {
@@ -1223,7 +1259,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const fox = passiveOf(persona) === "oscar" && !persona.inert && !persona.kit.foxUsed && attack && !immune && intendedDamage >= persona.currentHp;
 		const lethal = !fox && !options.instantDeath && !options.grape && !immune && intendedDamage >= persona.currentHp;
 		const borrowed = lethal && persona.kit.copiedTenacityTurn === turn;
-		const hasTenacity = lethal && !borrowed && tenacitySlot >= 0 && liveBindings.current[player] === personaId;
+		const hasTenacity = lethal && !borrowed && tenacitySlot >= 0;
 		if (hasTenacity) destroyObjectAt(player, tenacitySlot);
 		const nextHp = immune ? persona.currentHp : Math.max(fox || borrowed || hasTenacity ? 1 : 0, persona.currentHp - intendedDamage);
 		const appliedDamage = persona.currentHp - nextHp;
@@ -1250,6 +1286,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		}));
 		if (passiveOf(persona) === "xi" && !persona.inert && appliedDamage > 0) gainTweak(player, options.source && passiveOf(readPersona(options.source)) === "andrei" ? 2 : 1);
 		if (nextHp === 0) {
+			doubleTooFar();
 			for (const side of [0, 1] as const) {
 				for (const card of liveTeams.current?.[side] ?? []) {
 					if (card.id === "kenny" || hasSkill(card, "marion", "ability1")) {
@@ -1438,7 +1475,12 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setCombatRoll({ id: ++combatRollId.current, title, description, count, resolve, showDamage, damageMultiplier });
 	};
 
+	const doubleTooFar = () => setTooFarBonus((bonus) => Math.min(4, bonus * 2));
+
 	const setInert = (source: Combatant) => {
+		const card = readPersona(source);
+		if (!card || card.inert) return;
+		if (card.currentHp > 0) doubleTooFar();
 		updatePersona(source, (persona) => ({ ...persona, inert: true, kit: { ...persona.kit, deathReaction: false } }));
 		syncDeckSlots(source.player);
 	};
@@ -1458,7 +1500,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				discards: deck.discards + deck.slots.slice(capacity).filter(Boolean).length,
 			};
 		});
-		const count = active.some((card) => passiveOf(card) === "marion") ? 4 : 3;
+		const count = objectCapacity(active.some((card) => passiveOf(card) === "marion"));
 		if (liveObjects.current[player].length === count) return;
 		setBattleObjects((current) => {
 			const next: BattleObjects = [...current];
@@ -1557,6 +1599,23 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		}
 	};
 
+	const resolveTurnObjects = (player: PlayerIndex) => {
+		const objects = liveObjects.current[player];
+		if (objects.includes("tooFar")) gainTweak(player, bonusRef.current);
+		if (objects.includes("chalet") && rollChance(0.05)) {
+			gainTweak(player, 10);
+			const owner = livingTeam(player)[0];
+			if (owner) showCombatImpact(player, owner.personaId, 10, "tweak", content.bestiary.cards.chalet.name);
+		}
+		if (objects.includes("chezParee") && rollChance(0.01)) {
+			const injured = liveTeams.current?.[player].filter((card) => card.currentHp > 0 && card.currentHp < card.maxHp);
+			if (injured?.length) {
+				const card = injured[rollInteger(0, injured.length - 1)];
+				healPersona({ player, personaId: card.id }, card.maxHp, false, content.bestiary.cards.chezParee.name);
+			}
+		}
+	};
+
 	const runTurnStart = (player: PlayerIndex) => {
 		const turn = turnRef.current;
 		for (const side of [0, 1] as const) {
@@ -1572,6 +1631,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				}
 			}
 		}
+		resolveTurnObjects(player);
 		if (turn >= 20) {
 			const damage = 20 + (turn - 20) * 10;
 			for (const { personaId } of livingTeam(player)) {
@@ -1792,6 +1852,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 						if (!enemy || !canAffordPressure(effect, acting) || !commit()) return;
 						const hp = pressureCost(acting.maxHp);
 						updatePersona(source, (card) => ({ ...card, currentHp: card.currentHp - hp }));
+						queueDamageTrail(source.player, source.personaId);
 						showCombatImpact(source.player, source.personaId, hp, "damage", title);
 						attackTarget(source, target, Math.round(enemy.maxHp * 0.1));
 					});
@@ -2252,7 +2313,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			}
 			case "charbel": {
 				setBattleObjects((current) => current.map((slots) => slots.map(() => null)) as BattleObjects);
-				setTenacityBindings([null, null]);
 				for (const side of [0, 1] as const)
 					updateReactionDeck(side, (deck) => ({
 						...deck,
@@ -2397,6 +2457,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		if (!commit()) return;
 		const opponent: PlayerIndex = player === 0 ? 1 : 0;
 		damagePersona(player, source.id, 20, { bypassImmunity: true });
+		if (!liveObjects.current[opponent].some(Boolean)) return;
 		setPendingAction({ kind: "destroy-object", sourcePlayer: player, targetPlayer: opponent });
 		setOpenPlayerPanel({ player: opponent, kind: "objects" });
 	};
@@ -2459,18 +2520,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			next[player] = current[player].map(() => null);
 			return next;
 		});
-		setTenacityBindings((current) => {
-			const next: [string | null, string | null] = [...current];
-			next[player] = null;
-			return next;
-		});
 		setBattleTeams((current) => {
 			if (!current) return current;
-			const next = current.map((team) => team.map((persona) => ({ ...persona, burns: [] }))) as unknown as BattleTeams;
-			const victor = next[player].find((persona) => persona.id === sourcePersonaId);
-			if (victor) victor.inert = !killedAtLeastOne;
-			return next;
+			return current.map((team) => team.map((persona) => ({ ...persona, burns: [] }))) as unknown as BattleTeams;
 		});
+		if (!killedAtLeastOne) setInert({ player, personaId: sourcePersonaId });
 	};
 
 	const resolvePlaceholderHit = useEffectEvent((source: Combatant, target: Combatant) => {
@@ -2564,16 +2618,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			pendingAction.resolve(selectedTarget);
 			return;
 		}
-		if (pendingAction?.kind === "bind-tenacity") {
-			if (player !== pendingAction.player || !canTarget(selectedTarget)) return;
-			setTenacityBindings((current) => {
-				const next: [string | null, string | null] = [...current];
-				next[player] = personaId;
-				return next;
-			});
-			setPendingAction(null);
-			return;
-		}
 		setSelectedPersonaId(personaId);
 	};
 
@@ -2648,13 +2692,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		} else if (ultimateId === "victor") resolveVictorUltimate(source.player, source.personaId);
 		else {
 			damageTeam(opponentOf(source.player), 40, source);
-			setBattleTeams((current) => {
-				if (!current) return current;
-				const next = current.map((team) => team.map((entry) => ({ ...entry }))) as BattleTeams;
-				const actingPersona = next[source.player].find((entry) => entry.id === source.personaId);
-				if (actingPersona) actingPersona.inert = true;
-				return next;
-			});
+			setInert(source);
 		}
 	};
 
@@ -2695,7 +2733,8 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setReviewBoard(false);
 		setVictorRoll(null);
 		setActiveJesusUltimates({});
-		setBattleObjects(createBattleObjects());
+		setBattleObjects(emptyDecks());
+		setTooFarBonus(1);
 		setCombatImpacts([]);
 		pendingReset.current = null;
 		combatImpactTimersRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -2790,13 +2829,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					delete next[key];
 					return next;
 				});
-				setBattleTeams((current) => {
-					if (!current) return current;
-					const next = current.map((team) => team.map((persona) => ({ ...persona }))) as BattleTeams;
-					const jesus = next[state.player].find((persona) => persona.id === state.personaId);
-					if (jesus) jesus.inert = true;
-					return next;
-				});
+			setInert(state);
 			} else jesusUltimateRef.current[key] = { ...state, protectedTurnsRemaining: turnsRemaining, immuneThisTurn: Math.random() < 0.5 };
 		});
 		runTurnStart(nextPlayer);
@@ -2940,6 +2973,23 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 											);
 										})}
 									</div>
+									<div className="duo-objects">
+										<div className="duo-object-heading">
+											<strong>{content.playtest.objects}</strong>
+											{chosenObjects[player].length === 4 && <span>Marion +1</span>}
+											<b>{chosenObjects[player].filter(Boolean).length} / {chosenObjects[player].length}</b>
+										</div>
+										<div className="duo-object-slots">
+											{chosenObjects[player].map((id, slot) => (
+												<button className={id ? "has-card" : ""} key={slot} type="button"
+													aria-label={`${playerLabels[player]} · ${content.playtest.objects} ${slot + 1} · ${id ? content.bestiary.cards[id].name : content.playtest.emptyObject}`}
+													onClick={() => { setActivePicker(player); setObjectPicker({ player, slot }); }}>
+													{id ? <ObjectIcon id={id} /> : <span aria-hidden="true">+</span>}
+													<strong>{id ? content.bestiary.cards[id].name : `${tr("Object", "Objet")} ${slot + 1}`}</strong>
+												</button>
+											))}
+										</div>
+									</div>
 									<div className={`duo-synergy-status${synergy ? ` is-${synergy.category.tone}` : ""}`}>
 										<strong>{synergy ? replaceTokens(content.playtest.synergyFound, { type: synergy.category.label }) : content.playtest.noSynergy}</strong>
 										{synergy && <span>{synergy.synergy.personas.map((persona) => persona.name).join(" + ")}</span>}
@@ -2979,7 +3029,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 						})}
 					</section>
 
-					<button className="playtest-start-button" type="button" disabled={!selectedTeams.every((team) => team.every(Boolean))} onClick={startBattle}>
+					<button className="playtest-start-button" type="button" disabled={!readyToPlay} onClick={startBattle}>
 						{content.playtest.startMatch}
 					</button>
 				</main>
@@ -2999,7 +3049,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					{pendingAction && (
 						<div className="battle-action-prompt">
 							<span id="battle-target-instruction" role="status">
-								{pendingAction.kind === "kit-target" ? pendingAction.prompt : pendingAction.kind === "bind-tenacity" ? replaceTokens(content.playtest.bindPrompt, { player: playerLabels[pendingAction.player] }) : content.playtest.jesusDestroyPrompt}
+								{pendingAction.kind === "kit-target" ? pendingAction.prompt : content.playtest.jesusDestroyPrompt}
 							</span>
 							{(pendingAction.kind !== "kit-target" || !pendingAction.required) && (
 								<button type="button" onClick={() => setPendingAction(null)}>
@@ -3023,7 +3073,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 												className={`battle-nav-slot is-reactions${openPlayerPanel?.player === player && openPlayerPanel.kind === "reactions" ? " is-active" : ""}`}
 												type="button"
 												title={content.playtest.reactions}
-												aria-label={content.playtest.reactions}
+												aria-label={playerLabels[player] + " · " + content.playtest.reactions + " " + reactionDecks[player].slots.filter(Boolean).length + "/" + reactionDecks[player].slots.length}
 												aria-expanded={openPlayerPanel?.player === player && openPlayerPanel.kind === "reactions"}
 												aria-controls={`reaction-rack-${player}`}
 												onClick={() => setOpenPlayerPanel((current) => (current?.player === player && current.kind === "reactions" ? null : { player, kind: "reactions" }))}
@@ -3031,12 +3081,14 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 												<svg viewBox="0 0 24 24" aria-hidden="true">
 													<path d="M13.5 2 5 13h6l-1 9 9-13h-6l.5-7Z" />
 												</svg>
+											<span>{content.playtest.reactions}</span>
+											<b>{reactionDecks[player].slots.filter(Boolean).length}/{reactionDecks[player].slots.length}</b>
 											</button>
 											<button
 												className={`battle-nav-slot is-objects${openPlayerPanel?.player === player && openPlayerPanel.kind === "objects" ? " is-active" : ""}`}
 												type="button"
 												title={content.playtest.objects}
-												aria-label={content.playtest.objects}
+												aria-label={playerLabels[player] + " · " + content.playtest.objects + " " + battleObjects[player].filter(Boolean).length + "/" + battleObjects[player].length}
 												aria-expanded={openPlayerPanel?.player === player && openPlayerPanel.kind === "objects"}
 												aria-controls={`object-rack-${player}`}
 												onClick={() => setOpenPlayerPanel((current) => (current?.player === player && current.kind === "objects" ? null : { player, kind: "objects" }))}
@@ -3045,6 +3097,8 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 													<path d="M12 2 20 5v6c0 5.1-3.2 8.8-8 11-4.8-2.2-8-5.9-8-11V5l8-3Z" />
 													<path d="m8.7 12 2.1 2.1 4.7-5" />
 												</svg>
+											<span>{content.playtest.objects}</span>
+											<b>{battleObjects[player].filter(Boolean).length}/{battleObjects[player].length}</b>
 											</button>
 										</div>
 										<div aria-live="polite" className={`battle-tweak-counter${tweakGainPlayer === player ? " is-receiving" : ""}`}>
@@ -3086,29 +3140,24 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 																<span>{slot + 1}</span>
 															</div>
 														);
-													const details = getBattleObjectDetails(content, objectId);
+													const details = content.bestiary.cards[objectId];
 													const isDestroyTarget = pendingAction?.kind === "destroy-object" && pendingAction.targetPlayer === player;
 													return (
 														<button
-															className={`battle-object-slot has-object${objectId === "tenacity" && tenacityBindings[player] ? " is-bound" : ""}${isDestroyTarget ? " is-destroy-target" : ""}`}
+															className={`battle-object-slot has-object${isDestroyTarget ? " is-destroy-target" : ""}`}
 															type="button"
-															disabled={boardLocked || (Boolean(pendingAction) && !isDestroyTarget)}
+															disabled={!isDestroyTarget && (boardLocked || Boolean(pendingAction))}
 															onClick={() => {
 																if (isDestroyTarget) destroyBattleObject(player, slot);
-																else if (objectId === "tenacity") {
-																	setPendingAction({ kind: "bind-tenacity", player });
-																	setOpenPlayerPanel(null);
-																}
+																else setCombatChoice({ title: details.name, description: details.description, options: [] });
 															}}
 															title={details.description}
+															aria-label={isDestroyTarget ? tr("Destroy ", "Détruire ") + details.name : details.name}
 															key={objectId}
 														>
-															<svg viewBox="0 0 24 24" aria-hidden="true">
-																<path d="M12 2 20 5v6c0 5.1-3.2 8.8-8 11-4.8-2.2-8-5.9-8-11V5l8-3Z" />
-																<path d="m8.7 12 2.1 2.1 4.7-5" />
-															</svg>
+															<ObjectIcon id={objectId} />
 															<strong>{details.name}</strong>
-															<small>{objectId === "tenacity" && tenacityBindings[player] ? replaceTokens(content.playtest.boundTo, { name: content.personas.find((persona) => persona.id === tenacityBindings[player])?.name ?? "" }) : details.description}</small>
+															<small>{objectId === "tooFar" ? `+${tooFarBonus} Tweak / ${tr("turn", "tour")}` : details.badge}</small>
 														</button>
 													);
 												})}
@@ -3159,7 +3208,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 												const ultimateDisabled = battlePersona.kit.cigKingUsed || battlePersona.kit.mushTurn === turnNumber || (ultimateSkill?.id === "jesus" && Boolean(activeJesusUltimates[`${player}:${battlePersona.id}`]));
 												const canReceiveTargetDrag = targetingDrag !== null && targetingDrag.sourcePlayer !== player;
 												const canReceivePending =
-													!isDefeated && battlePersona.kit.vapeTurn < turnNumber && (canReceiveTargetDrag || (pendingAction?.kind === "bind-tenacity" && pendingAction.player === player) || (pendingAction?.kind === "kit-target" && pendingAction.allows(source, battlePersona.currentHp)));
+													!isDefeated && battlePersona.kit.vapeTurn < turnNumber && (canReceiveTargetDrag || (pendingAction?.kind === "kit-target" && pendingAction.allows(source, battlePersona.currentHp)));
 												const isAimHovered = targetingDrag?.hoveredTarget?.player === player && targetingDrag.hoveredTarget.personaId === battlePersona.id;
 												const isPointerHovered = canReceivePending && hoveredBattleTarget?.player === player && hoveredBattleTarget.personaId === battlePersona.id;
 												const hpRatio = battlePersona.currentHp / battlePersona.maxHp;
@@ -3401,6 +3450,31 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 			{targetingDrag && <TargetingTrail drag={targetingDrag} />}
 			{tweakOrbs.length > 0 && <TweakOrbLayer orbs={tweakOrbs} />}
+			{objectPicker && (
+				<CombatChoiceDialog
+					title={`${playerLabels[objectPicker.player]} · ${tr("Object", "Objet")} ${objectPicker.slot + 1} / ${chosenObjects[objectPicker.player].length}`}
+					description={chosenObjects[objectPicker.player][objectPicker.slot]
+						? tr("Choose a replacement or swap two Objects.", "Remplacez cet Objet ou échangez deux Objets.")
+						: tr("Choose a different Object for each slot.", "Choisissez un Objet différent par emplacement.")}
+					cancelLabel={content.playtest.cancel}
+					onCancel={() => setObjectPicker(null)}
+				>
+					{catalog.objects.map(({ id }) => {
+						const details = content.bestiary.cards[id];
+						const deck = chosenObjects[objectPicker.player];
+						const selected = deck.includes(id);
+						const canSwap = selected && deck[objectPicker.slot] && deck[objectPicker.slot] !== id;
+						return (
+							<button key={id} className="object-option" type="button" disabled={selected && !canSwap} onClick={() => chooseObject(id)}>
+								<ObjectIcon id={id} />
+								<strong>{details.name}</strong>
+								<small>{details.description}</small>
+								{selected && <span aria-hidden="true">{canSwap ? "⇄" : "✓"}</span>}
+							</button>
+						);
+					})}
+				</CombatChoiceDialog>
+			)}
 			{combatImpacts.length > 0 && <CombatImpactLayer impacts={combatImpacts} />}
 			{combatChoice && (
 				<CombatChoiceDialog

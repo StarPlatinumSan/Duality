@@ -1424,6 +1424,215 @@
 	animation: tweak-delta 950ms ease-out both;
 }
 
+.duo-objects {
+	grid-column: 1 / -1;
+	min-width: 0;
+	padding-top: 0.55rem;
+	border-top: 1px solid #e1b77740;
+}
+
+.duo-object-heading {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin-bottom: 0.4rem;
+	color: var(--gold);
+	font-size: 0.72rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.duo-object-heading span {
+	color: #e3b9ff;
+}
+
+.duo-object-heading b {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+}
+
+.duo-object-slots {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 0.35rem;
+}
+
+.duo-object-slots button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-direction: column;
+	gap: 0.32rem;
+	min-height: 4rem;
+	padding: 0.38rem 0.1rem;
+	border: 1px dashed #e1b77766;
+	color: var(--muted);
+	background: #21050f99;
+	cursor: pointer;
+}
+
+.duo-object-slots strong {
+	font-size: clamp(0.62rem, 0.85vw, 0.8rem);
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+.duo-object-slots span {
+	color: var(--gold);
+	font: 1.6rem/1.4rem Georgia, serif;
+}
+
+.duo-object-slots svg {
+	width: 1.55rem;
+	height: 1.55rem;
+	color: var(--gold);
+}
+
+.duo-object-slots .has-card {
+	border: 1px solid #c591596b;
+	color: var(--cream);
+	background: linear-gradient(155deg, #591928, #240611);
+}
+
+.duo-object-slots button:is(:hover, :focus-visible) {
+	border: 1px solid var(--gold);
+	color: var(--gold);
+	background: #551126;
+}
+
+.battle-combat-choice .battle-ultimate-actions:has(.object-option) {
+	grid-auto-rows: max-content;
+	gap: 0.5rem;
+}
+
+.battle-combat-choice .battle-ultimate-actions .object-option {
+	display: grid;
+	grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.18rem 0.58rem;
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	text-wrap: pretty;
+	padding: 0.55rem 0.65rem;
+}
+
+.object-option svg {
+	height: 1.75rem;
+	grid-row: 1 / 3;
+	width: 1.75rem;
+}
+
+.object-option small {
+	grid-column: 2 / -1;
+	font-size: clamp(0.8rem, 1.7svh, 0.9rem);
+	font-weight: 400;
+	line-height: 1.35;
+}
+
+.object-option span {
+	grid-column: 3;
+	grid-row: 1;
+}
+
+.object-option:disabled {
+	cursor: default;
+	opacity: 0.52;
+}
+
+.is-battle-active .battle-nav-actions button.battle-nav-slot {
+	display: flex;
+	width: auto;
+	min-width: 3.1rem;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	padding: 0 0.5rem;
+	border: 1px solid #ff91a55e;
+	color: #ffdedb;
+	background: linear-gradient(130deg, #782139, #430f22);
+	font-size: clamp(0.64rem, 0.79vw, 0.8rem);
+	font-weight: 700;
+}
+
+.is-battle-active .battle-nav-actions .is-objects {
+	color: #efd5ff;
+	border-color: #da96ff70;
+	background: linear-gradient(130deg, #632b75, #341438);
+}
+
+.is-battle-active .battle-nav-actions .battle-nav-slot:is(:hover, :focus-visible, .is-active) {
+	color: #2c0814;
+	background: var(--gold);
+}
+
+.battle-nav-actions .battle-nav-slot span {
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.battle-nav-actions .battle-nav-slot b {
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.battle-nav-actions .battle-nav-slot svg {
+	width: 1.1rem;
+	height: 1.1rem;
+}
+
+.is-battle-active .battle-object-row .battle-object-slot {
+	aspect-ratio: auto;
+	min-height: 5.6rem;
+	padding: 0.45rem 0.15rem;
+	gap: 0.3rem;
+}
+
+.is-battle-active .battle-object-row .battle-object-slot svg {
+	width: 1.65rem;
+	height: 1.65rem;
+	fill: none;
+	stroke-width: 4;
+	margin: 0;
+}
+
+.is-battle-active .battle-object-row .battle-object-slot strong {
+	font-size: clamp(0.65rem, 0.92vw, 0.88rem);
+	overflow-wrap: anywhere;
+}
+
+.battle-object-row .battle-object-slot.has-object {
+	cursor: help;
+}
+
+.battle-object-row .battle-object-slot.is-destroy-target {
+	cursor: crosshair;
+}
+
+.is-battle-active .battle-object-row .battle-object-slot small {
+	line-height: 1.12;
+	overflow-wrap: anywhere;
+	display: block;
+	font-size: 0.68rem;
+	color: var(--gold);
+}
+
+@media (max-width: 1150px) {
+	.battle-nav-actions .battle-nav-slot span { display: none; }
+}
+
+@media (max-width: 680px) {
+	.play-view:not(.is-battle-active) .duo-objects { grid-row: 3; }
+	.is-battle-active .battle-nav-actions .battle-nav-slot {
+		min-width: 0;
+		gap: 0.22rem;
+		padding: 0 0.32rem;
+	}
+	.battle-nav-actions .battle-nav-slot b { font-size: 0.7rem; }
+	.battle-nav-actions .battle-nav-slot svg { width: 0.92rem; height: 0.92rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	/* Keep the signed amount readable without moving the number. */
 	.battle-tweak-value small {
@@ -2366,11 +2575,6 @@ button.battle-object-slot:hover {
 	display: none;
 }
 
-.battle-object-slot.is-bound {
-	border-color: var(--gold);
-	background: linear-gradient(145deg, rgba(174, 72, 156, 0.35), rgba(70, 8, 44, 0.8));
-	box-shadow: inset 0 0 0 1px var(--gold);
-}
 
 .battle-object-slot.is-destroy-target {
 	color: #ffe7db;

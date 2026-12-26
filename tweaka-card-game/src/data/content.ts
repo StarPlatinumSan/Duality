@@ -161,13 +161,10 @@ export type GameContent = {
 		forcedTargetPrompt: string;
 		healPrompt: string;
 		healAllyPrompt: string;
-		bindPrompt: string;
 		cancel: string;
 		inert: string;
 		defeated: string;
 		tenacity: string;
-		tenacityDescription: string;
-		boundTo: string;
 		emptyObject: string;
 		emptyReaction: string;
 		defaultReaction: { name: string; description: string };
@@ -195,10 +192,6 @@ export type GameContent = {
 		jesusAbilityTwoHint: string;
 		jesusUltimateHint: string;
 		jesusDestroyPrompt: string;
-		placeholderObjectOne: string;
-		placeholderObjectOneDescription: string;
-		placeholderObjectTwo: string;
-		placeholderObjectTwoDescription: string;
 		burns: string;
 		victorAbilityOneHint: string;
 		victorAbilityTwoHint: string;
