@@ -681,7 +681,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const interruptedTurn = useRef(0);
 	const actionsThisTurn = useRef(0);
 	const [tweakPools, setTweakPools, liveTweak] = useCombatState<[number, number]>([0, 0]);
-	const [creativeTweak, setCreativeTweak, liveCreativeTweak] = useCombatState(0);
 	const [openPlayerPanel, setOpenPlayerPanel] = useState<{ player: PlayerIndex; kind: "reactions" | "objects" } | null>(null);
 	const [reactionDecks, setReactionDecks, liveReactions] = useCombatState<[ReactionDeck, ReactionDeck]>([createReactionDeck(), createReactionDeck()]);
 	const [pendingAction, setPendingAction] = useState<PendingPlayAction>(null);
@@ -1053,7 +1052,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		setBattleTeams(teams);
 		const generatedTweak = selectedTeams.map((team) => team.reduce((total, personaId) => total + (Number(content.personas.find((persona) => persona.id === personaId)?.tweak) || 0), 0)) as [number, number];
 		setTweakPools([generatedTweak[0], 0]);
-		setCreativeTweak(0);
 		setActivePlayer(0);
 		setTurnNumber(1);
 		setOpenPlayerPanel(null);
@@ -1299,7 +1297,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const attacker = options.source;
 		const selfHit = attacker?.player === player && attacker.personaId === personaId;
 		const reflects = passiveOf(persona) === "kenny" && persona.kit.reflectTurn === turn && !options.reflected && !selfHit;
-		if (!persona.inert && attacker && appliedDamage > 0 && (reflects || (passiveOf(persona) === "andrei" && attack))) {
+		if (!persona.inert && attacker && appliedDamage > 0 && (reflects || (passiveOf(persona) === "andrei" && attack && !selfHit))) {
 			damagePersona(attacker.player, attacker.personaId, reflects ? appliedDamage : Math.round(appliedDamage * 0.2), {
 				source: target,
 				effect: true,
@@ -1344,6 +1342,16 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			if (!damageTimersRef.current.length) setDamageResolving(false);
 		}, delay);
 		damageTimersRef.current.push(timer);
+	};
+
+	const scheduleRandomHits = (source: Combatant, count: number, strike: (target: Combatant, hit: number) => void) => {
+		const opponent = opponentOf(source.player);
+		for (let hit = 1; hit <= count; hit++) {
+			scheduleDamageTick((hit - 1) * 520, () => {
+				const targets = [...livingTeam(source.player), ...livingTeam(opponent)];
+				if (targets.length) strike(targets[rollInteger(0, targets.length - 1)], hit);
+			});
+		}
 	};
 
 	const scheduleStatusDamage = (target: Combatant, count: number, damage: number, impactKind: "burn" | "poison") => {
@@ -1393,7 +1401,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 	const spendTweak = (player: PlayerIndex, amount: number) => {
 		if (liveTweak.current[player] < amount) return false;
-		if (player === activePlayer) setCreativeTweak((available) => Math.max(0, available - amount));
 		gainTweak(player, -amount);
 		return true;
 	};
@@ -1420,10 +1427,8 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	});
 
 	const payAbilityCost = (source: Combatant, price: number, resetChance: number) => {
-		const beforeReset = liveCreativeTweak.current;
 		if (!spendTweak(source.player, price)) return false;
 		if (price > 0 && resetChance > 0 && rollChance(resetChance)) {
-			setCreativeTweak(beforeReset);
 			gainTweak(source.player, price);
 			pendingReset.current = { source, price };
 		}
@@ -1982,12 +1987,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					});
 				} else {
 					if (!commit()) return;
-					rollCombatDice(title, tr("Gain the total in Tweak this turn, then deal 10× the total.", "Gagnez la somme en Tweak pour ce tour, puis infligez 10 fois cette somme."), 1, ({ total }) => {
-						setCreativeTweak((available) => available + total);
-						gainTweak(source.player, total);
-						showCombatImpact(source.player, source.personaId, total, "tweak", tr("This turn", "Ce tour"));
-						chooseCombatTarget(source, "opponent", (target) => attackTarget(source, target, total * 10), { attack: true, required: true });
-					}, true, 10);
+					scheduleRandomHits(source, rollHiddenD6(), (target) => {
+						const friendly = target.player === source.player;
+						const dealt = damagePersona(target.player, target.personaId, friendly ? 10 : 20, { source, label: title });
+						if (friendly && dealt > 0) gainTweak(source.player, 1);
+					});
 				}
 				break;
 			}
@@ -2189,17 +2193,12 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				setInert(source);
 				break;
 			case "antoine": {
-				for (let hit = 1; hit <= 6; hit += 1) {
-					scheduleDamageTick((hit - 1) * 520, () => {
-						const targets = [...livingTeam(source.player), ...livingTeam(opponent)];
-						if (!targets.length) return;
-						const target = targets[rollInteger(0, targets.length - 1)];
-						const label = `${title} · ${hit}/6`;
-						if (target.player === source.player) healPersona(target, 50, false, label);
-						else damagePersona(target.player, target.personaId, 50, { source, label });
-						if (hit === 6) setInert(source);
-					});
-				}
+				scheduleRandomHits(source, 6, (target, hit) => {
+					const label = `${title} · ${hit}/6`;
+					if (target.player === source.player) healPersona(target, 50, false, label);
+					else damagePersona(target.player, target.personaId, 50, { source, label });
+					if (hit === 6) setInert(source);
+				});
 				break;
 			}
 			case "etiglad": {
@@ -2799,10 +2798,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const endTurn = () => {
 		if (turnRef.current !== turnNumber || (boardLocked && !skipTurn) || (pendingAction?.kind === "kit-target" && pendingAction.required)) return;
 		const nextPlayer = opponentOf(activePlayer);
-		if (liveCreativeTweak.current > 0) {
-			gainTweak(activePlayer, -liveCreativeTweak.current);
-			setCreativeTweak(0);
-		}
 		drawReactions(activePlayer, actionsThisTurn.current ? 1 : 2, true);
 		actionsThisTurn.current = 0;
 		for (const persona of liveTeams.current?.[activePlayer] ?? []) {
@@ -3104,11 +3099,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 										<div aria-live="polite" className={`battle-tweak-counter${tweakGainPlayer === player ? " is-receiving" : ""}`}>
 											<span>{content.playtest.tweakPool}:</span>
 											<TweakTotal value={tweakPools[player]} />
-											{player === activePlayer && creativeTweak > 0 && (
-												<small className="turn-tweak" title={tr("Expires at turn end", "Expire à la fin du tour")}>
-													{creativeTweak} {tr("this turn", "ce tour")}
-												</small>
-											)}
 										</div>
 										<div className={`battle-card-drawer battle-reaction-rack${openPlayerPanel?.player === player && openPlayerPanel.kind === "reactions" ? " is-open" : ""}`} id={`reaction-rack-${player}`}>
 											<strong className="battle-drawer-title">

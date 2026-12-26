@@ -630,8 +630,8 @@
 					"label": "Ability 2",
 					"name": "Tweak Créatif",
 					"blocks": [
-						{ "text": "Andrei rolls 1d6 and gains that much Tweak for this turn." },
-						{ "text": "He then deals 10 times the roll in damage to an opponent of his choice." }
+						{ "text": "Each time Andrei uses this ability, he secretly rolls 1d6 to determine the number of hits. Each hit targets a random living Persona." },
+						{ "text": "Enemies take 20 damage per hit. If Andrei hits himself or his ally, the target takes 10 damage and his Duo gains 1 Tweak." }
 					]
 				},
 				{

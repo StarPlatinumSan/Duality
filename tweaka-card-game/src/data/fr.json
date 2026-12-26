@@ -633,8 +633,8 @@
 					"label": "Capacité 2",
 					"name": "Tweak Créatif",
 					"blocks": [
-						{ "text": "Andrei lance 1d6 et gagne autant de Tweak pour le tour en cours." },
-						{ "text": "Il inflige ensuite 10 fois le résultat en dégâts à une Persona adverse de son choix." }
+						{ "text": "À chaque utilisation, Andrei lance 1d6 en secret. Le résultat détermine le nombre de frappes. Chaque frappe vise au hasard une Persona en vie." },
+						{ "text": "Un adversaire subit 20 dégâts. Si Andrei touche son allié ou lui-même, la cible subit 10 dégâts et le Duo gagne 1 Tweak." }
 					]
 				},
 				{
