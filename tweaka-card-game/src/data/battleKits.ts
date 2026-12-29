@@ -36,7 +36,7 @@ export function createKitState(id: string) {
 		samuraiUntil: 0,
 		casinoRoll: 0,
 		casinoTurn: 0,
-		jackpotTurn: 0,
+		jackpotUntilPhase: 0,
 		gymCritPercent: 0,
 		grindBonus: 0,
 		healDice: 2,

@@ -916,15 +916,15 @@
 					"label": "Passif",
 					"name": "Bet",
 					"blocks": [
-						{ "text": "Au début de chaque tour de son Duo, si Jesus a moins de 50 % de ses PV max, il lance 1d6 au casino." },
+						{ "text": "Au début de chaque tour de son Duo, si Jesus a 25 % ou moins de ses PV max, il lance 1d6 au casino." },
 						{
 							"items": [
-								"1 : Jesus meurt immédiatement.",
+								"1 : Les PV de Jesus tombent à 1.",
 								"2 : Jesus inflige de 1 à 35 dégâts à son allié.",
 								"3 : Le Duo gagne 1 Tweak.",
 								"4 : Gambling’s Power inflige 60 dégâts ce tour-ci.",
 								"5 : Jesus et son allié récupèrent chacun 50 PV.",
-								"6 : Jackpot ! Jesus est invincible pendant le prochain tour adverse."
+								"6 : Jackpot ! Jesus devient invincible immédiatement et le reste jusqu’à la fin du deuxième tour adverse à venir."
 							]
 						}
 					]

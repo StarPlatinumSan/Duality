@@ -899,8 +899,8 @@
 					"label": "Passive",
 					"name": "Bet",
 					"blocks": [
-						{ "text": "At the start of each of his Duo’s turns, if Jesus is below 50% of his max HP, he rolls 1d6 at the casino." },
-						{ "items": ["1: Jesus dies immediately.", "2: Jesus deals 1–35 damage to his ally.", "3: The Duo gains 1 Tweak.", "4: Gambling’s Power deals 60 damage this turn.", "5: Jesus and his ally each recover 50 HP.", "6: Jackpot! Jesus is invincible during the next opposing turn."] }
+						{ "text": "At the start of each of his Duo’s turns, if Jesus has 25% of his max HP or less, he rolls 1d6 at the casino." },
+						{ "items": ["1: Jesus drops to 1 HP.", "2: Jesus deals 1–35 damage to his ally.", "3: The Duo gains 1 Tweak.", "4: Gambling’s Power deals 60 damage this turn.", "5: Jesus and his ally each recover 50 HP.", "6: Jackpot! Jesus becomes invincible immediately and stays invincible through the opponent’s next two turns."] }
 					]
 				},
 				{

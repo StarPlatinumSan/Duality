@@ -1275,7 +1275,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			critical?: boolean;
 			criticalDamage?: number;
 			bypassImmunity?: boolean;
-			instantDeath?: boolean;
 			label?: string;
 			impactKind?: "damage" | "burn" | "poison" | "slash";
 			grape?: boolean;
@@ -1290,7 +1289,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const attack = Boolean(options.source) && !options.effect && !options.bypassImmunity;
 		const ultimateState = jesusUltimateRef.current[`${player}:${personaId}`];
 		const mentorProtected = passiveOf(persona) === "charbel" && !persona.inert && attack && persona.kit.mentorHitTurn === turn;
-		const immune = !options.bypassImmunity && (persona.kit.jackpotTurn === turn || mentorProtected || Boolean(ultimateState?.immuneThisTurn));
+		const immune = !options.bypassImmunity && (persona.kit.jackpotUntilPhase >= turn || mentorProtected || Boolean(ultimateState?.immuneThisTurn));
 		const attackerKit = attack && options.source ? readPersona(options.source)?.kit : undefined;
 		const attackBonus = attackerKit?.attackBonusPercent ?? 0;
 		const marked = attackerKit?.samuraiTarget === personaId && attackerKit.samuraiUntil >= turn;
@@ -1302,7 +1301,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const intendedDamage = guarded ? Math.round(fullDamage / 2) : fullDamage;
 		const tenacitySlot = liveObjects.current[player].indexOf("tenacity");
 		const fox = passiveOf(persona) === "oscar" && !persona.inert && !persona.kit.foxUsed && attack && !immune && intendedDamage >= persona.currentHp;
-		const lethal = !fox && !options.instantDeath && !options.grape && !immune && intendedDamage >= persona.currentHp;
+		const lethal = !fox && !options.grape && !immune && intendedDamage >= persona.currentHp;
 		const borrowed = lethal && persona.kit.copiedTenacityTurn === turn;
 		const hasTenacity = lethal && !borrowed && tenacitySlot >= 0;
 		if (hasTenacity) destroyObjectAt(player, tenacitySlot);
@@ -1582,7 +1581,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				belowHalf: replacement?.id === "tom" && Boolean(card && card.currentHp <= card.maxHp / 2),
 				reflectTurn: 0,
 				casinoTurn: 0,
-				jackpotTurn: 0,
+				jackpotUntilPhase: 0,
 				mentorHitTurn: 0,
 				tunnelTurn: passiveOf(card) === "etiglad" ? 0 : kit.tunnelTurn,
 				credits: kit.credits || defaults.credits,
@@ -1730,7 +1729,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 
 	const resolveBet = (source: Combatant, turn: number) => {
 		const jesus = readPersona(source);
-		if (!jesus || jesus.currentHp * 2 >= jesus.maxHp) return;
+		if (!jesus || jesus.currentHp <= 0 || jesus.currentHp * 4 > jesus.maxHp) return;
 		const roll = rollHiddenD6();
 		const { player, personaId } = source;
 		const ally = livingTeam(player).find((target) => target.personaId !== personaId);
@@ -1739,11 +1738,12 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			...kit,
 			casinoRoll: roll,
 			casinoTurn: turn,
-			jackpotTurn: roll === 6 ? turn + 1 : 0,
+			// Two opposing phases, with the caster's next phase between them.
+			jackpotUntilPhase: roll === 6 ? turn + 3 : kit.jackpotUntilPhase,
 		}));
 		switch (roll) {
 			case 1:
-				damagePersona(player, personaId, jesus.currentHp, { bypassImmunity: true, instantDeath: true, label });
+				damagePersona(player, personaId, jesus.currentHp - 1, { bypassImmunity: true, label });
 				break;
 			case 2:
 				if (ally) damagePersona(player, ally.personaId, rollInteger(1, 35), { source, effect: true, label });
@@ -3432,7 +3432,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 															{!isDefeated && battlePersona.kit.casinoTurn === phaseNumber && battlePersona.kit.casinoRoll !== 6 && (
 																<span className="battle-bet">Bet · {battlePersona.kit.casinoRoll}{battlePersona.kit.casinoRoll === 4 && " · 60"}</span>
 															)}
-															{!isDefeated && battlePersona.kit.jackpotTurn >= phaseNumber && (
+															{!isDefeated && battlePersona.kit.jackpotUntilPhase >= phaseNumber && (
 																<span className="battle-bet is-jackpot" role="status">Jackpot 7 7 7</span>
 															)}
 															{!isDefeated && <DamageStatuses card={battlePersona} burnsLabel={content.playtest.burns} />}
