@@ -496,9 +496,9 @@ type PendingPlayAction =
 	| { kind: "destroy-object"; sourcePlayer: PlayerIndex; targetPlayer: PlayerIndex }
 	| { kind: "kit-target"; prompt: string; allows: (target: Combatant, hp: number) => boolean; resolve: (target: Combatant) => void; required: boolean }
 	| null;
-const pressureCost = (maxHp: number) => Math.round(maxHp * 0.05);
+const pressureCost = (actor: BattlePersona) => Math.round(actor.currentHp * 0.05);
 const canAffordPressure = (skill: Skill, actor: BattlePersona) =>
-	skill.id !== "kenny" || skill.kind !== "ability2" || actor.currentHp > pressureCost(actor.maxHp);
+	skill.id !== "kenny" || skill.kind !== "ability2" || actor.currentHp > pressureCost(actor);
 type CombatChoice = { mandatory?: boolean; title: string; description?: string; onCancel?: () => void; options: { label: string; disabled?: boolean; choose: () => void }[] };
 type CombatRange = { title: string; description: string | ((value: number) => string); label: string; min: number; max: number; confirm: (value: number) => void };
 type CombatRoll = { id: number; title: string; description: string; count: number; showDamage: boolean; damageMultiplier: number; resolve: (result: DiceRollResult) => void };
@@ -2011,7 +2011,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 					pick("opponent", (target) => {
 						const enemy = readPersona(target);
 						if (!enemy || !canAffordPressure(effect, acting) || !commit()) return;
-						const hp = pressureCost(acting.maxHp);
+						const hp = pressureCost(acting);
 						updatePersona(source, (card) => ({ ...card, currentHp: card.currentHp - hp }));
 						queueDamageTrail(source.player, source.personaId);
 						showCombatImpact(source.player, source.personaId, hp, "damage", title);

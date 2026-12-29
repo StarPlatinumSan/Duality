@@ -1014,7 +1014,7 @@
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "Peer Pressure",
-					"blocks": [{ "text": "Kenny sacrifices 5% of his max HP to deal damage equal to 10% of the chosen enemy’s max HP. Kenny must keep at least 1 HP." }]
+					"blocks": [{ "text": "Kenny sacrifices 5% of his current HP to deal damage equal to 10% of the chosen enemy’s max HP. Kenny must keep at least 1 HP." }]
 				},
 				{
 					"kind": "ultimate",

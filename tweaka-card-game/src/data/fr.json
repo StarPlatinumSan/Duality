@@ -1043,7 +1043,7 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Peer Pressure",
-					"blocks": [{ "text": "Kenny sacrifie 5 % de ses PV max pour infliger à une carte adverse de son choix des dégâts égaux à 10 % des PV max de cette carte. Kenny doit conserver au moins 1 PV." }]
+					"blocks": [{ "text": "Kenny sacrifie 5 % de ses PV actuels pour infliger à une carte adverse de son choix des dégâts égaux à 10 % des PV max de cette carte. Kenny doit conserver au moins 1 PV." }]
 				},
 				{
 					"kind": "ultimate",
