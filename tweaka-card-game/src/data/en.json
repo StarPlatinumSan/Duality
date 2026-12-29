@@ -99,7 +99,6 @@
 		"tenacity": "Tenacity",
 		"emptyObject": "Empty Object slot",
 		"emptyReaction": "Empty Reaction slot",
-		"defaultReaction": { "name": "Cig", "description": "Spend 1 Tweak to heal a card for 20 HP." },
 		"confirm": "Confirm",
 		"inertExplanation": "An Inert Persona can no longer use abilities. They keep their remaining HP, can still take damage, and generate Tweak until defeated.",
 		"playtestEffect": "Current playtest effect",
@@ -173,7 +172,7 @@
 						],
 						"callout": {
 							"title": "Inert state",
-							"text": "An Inert Persona permanently loses access to all abilities. It remains on the field, keeps its remaining HP, and may still take damage. It becomes an HP reserve and continues producing Tweak for the duo until eliminated."
+							"text": "An Inert Persona cannot use abilities until reactivated. It stays on the field, keeps its remaining HP, can take damage and continues producing Tweak for its Duo."
 						}
 					},
 					{
@@ -183,10 +182,10 @@
 					{
 						"title": "Reaction cards",
 						"paragraphs": [
-							"Reactions are passive or situational effects obtained during the game. They may be used immediately after drawing or kept face down in the Reaction bank until their condition or effect prompts their use during either player's turn.",
-							"Each player has a maximum of 2 Reaction slots."
+							"At the start of each even turn, both Duos draw 1 Reaction. A Duo that dealt no direct damage to an enemy Persona on the previous odd turn draws 2 instead.",
+							"Keep up to 2 Reactions per Duo. Yan’s active passive grants a third slot. Draws stop when the bank is full."
 						],
-						"note": "A stored Reaction may be activated whenever its condition or effect prompts it, during the opponent's turn or during your own turn. Only one Reaction may be used during each opposing turn."
+						"note": "Play Reactions during your Duo’s action phase. Triggered cards like Métamorphose activate automatically, even during the opposing Duo’s phase."
 					}
 				]
 			},
@@ -218,20 +217,20 @@
 						"number": "1",
 						"title": "Actions",
 						"text": "The active player may spend accumulated Tweak to:",
-						"note": "A Duo with only Inert or defeated Personas automatically ends its turn after 2 seconds.",
+						"note": "A Duo with only Inert or defeated Personas automatically ends its phase after 2 seconds unless it can play Autisme.",
 						"items": ["Activate Persona abilities.", "Use Objects.", "Perform actions allowed by controlled cards."]
 					},
 					{
 						"number": "2",
 						"title": "Tweak recovery",
-						"text": "At the start of the turn, each surviving Persona produces Tweak for its Duo.",
-						"note": "Starting on turn 20, each living Persona in the active Duo first takes 20 damage. This increases by 10 every turn, so each living opponent takes 30 on turn 21."
+						"text": "Player 1 acts first, then Player 2. The turn number advances when Player 1 acts again. At the start of each Duo’s phase, each living Persona produces Tweak.",
+						"note": "Starting on turn 20, each living Persona takes 20 damage at the start of its Duo’s phase. Damage increases by 10 each numbered turn for both Duos."
 					},
 					{
 						"number": "3",
 						"title": "Draw Reactions",
-						"text": "The player normally draws 1 Reaction at the end of the turn. It may be used immediately or placed face down in an available Reaction slot.",
-						"note": "If the player uses no abilities during the turn, they draw 2 Reaction cards instead of 1."
+						"text": "At the start of each even turn, both Duos draw 1 Reaction. A Duo that dealt no direct damage to an enemy Persona on the previous odd turn draws 2 instead.",
+						"note": "Keep up to 2 Reactions per Duo. Yan’s active passive grants a third slot. Draws stop when the bank is full."
 					}
 				]
 			},
@@ -240,8 +239,8 @@
 				"number": "04",
 				"title": "Using Reactions",
 				"uses": [
-					{ "label": "Immediate", "text": "When a Reaction is drawn, the player may activate it immediately." },
-					{ "label": "Prompted use", "text": "A Reaction kept in the bank may be activated whenever its condition or effect prompts its use, during the opponent's turn or during your own turn." }
+					{ "label": "Timing", "text": "Play Reactions during your Duo’s action phase. Triggered cards like Métamorphose activate automatically, even during the opposing Duo’s phase." },
+					{ "label": "Rarity", "text": "Common 50% · Rare 25% · Very rare 15% · Epic 9% · Legendary 1%. Each card in the same tier has equal odds." }
 				]
 			},
 			"lexicon": {
@@ -254,7 +253,7 @@
 					{ "term": "Persona", "definition": "A playable character with HP, Tweak, and unique abilities." },
 					{ "term": "Carry", "definition": "The main Persona in a duo, responsible for most of its damage." },
 					{ "term": "Support", "definition": "A Persona focused on reinforcing or assisting a partner." },
-					{ "term": "Reaction", "definition": "A card used immediately after drawing or whenever its condition or effect prompts its use during either player's turn." },
+					{ "term": "Reaction", "definition": "Play Reactions during your Duo’s action phase. Triggered cards like Métamorphose activate automatically, even during the opposing Duo’s phase." },
 					{ "term": "BO3", "definition": "A best of three match format." },
 					{ "term": "Six-sided die (D6)", "definition": "A die with six faces numbered from 1 to 6. A notation such as 3 D6 means rolling three six-sided dice and adding their results unless stated otherwise." }
 				]
@@ -309,7 +308,7 @@
 			},
 			"chezParee": {
 				"name": "Chez Parée",
-				"description": "While Chez Parée is in your Object deck, you have a 1% chance each turn to restore one of your two Personas to full HP.",
+				"description": "While Chez Parée is in your Object deck, you have a 5% chance each turn to restore one of your two Personas to full HP.",
 				"badge": "Healing"
 			},
 			"toppe": {
@@ -348,6 +347,10 @@
 			"mush": {
 				"name": "Mush",
 				"description": "Spend this card to steal 2 Tweak from the opponent. If they have less than 2, instead restore 40 HP to each of your Personas and gain 2 Tweak."
+			},
+			"autisme": {
+				"name": "Autisme",
+				"description": "Choose a living Inert Persona on either Duo. It becomes active again and keeps its current HP."
 			},
 			"metamorphose": {
 				"name": "Métamorphose",
@@ -711,7 +714,7 @@
 						{ "text": "Samuel pops his best mush.", "italic": true },
 						{ "text": "For this turn, all his abilities cost 0 Tweak." },
 						{ "label": "Math Adept", "text": "May be used without limit. After the first use, Samuel takes damage equal to double the damage dealt to his target." },
-						{ "label": "Cheers!", "text": "Samuel may flip the coin as many times as he wants until he gets Tails. Each Heads deals 20 additional damage. The first Tails deals 20 damage to Samuel and ends the flips." },
+						{ "label": "Cheers!", "text": "Samuel can cast Cheers! once during Mush Now. After each Heads, he may flip again. Each Heads deals 20 additional damage. The first Tails deals 20 damage to Samuel and ends the flips." },
 						{ "text": "Sam can roll to try to come back to life immediately after dying while on his ultimate." }
 					]
 				}
@@ -942,7 +945,7 @@
 					"kind": "ability2",
 					"label": "Ability 2",
 					"name": "3D Eye",
-					"blocks": [{ "text": "Gabriel draws a Reaction, then sends it to the discard pile without using it." }, { "text": "He gains Eyes equal to the card's rarity: 1 for Common, 2 for Rare, 3 for Epic, and 5 for Legendary." }]
+					"blocks": [{ "text": "Gabriel draws a Reaction, then sends it to the discard pile without using it." }, { "text": "He gains 1–5 Eyes according to the Reaction’s rarity, from Common to Legendary." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1116,7 +1119,7 @@
 					"kind": "ultimate",
 					"label": "Ultimate",
 					"name": "ETIGLAAAAAAAD",
-					"blocks": [{ "text": "Etiglad pukes up all the hard liquor he chugged.", "italic": true }, { "text": "Etiglad immediately deals 20 damage to each opposing Persona. Survivors gain one Poison stack per game turn, including the current turn." }, { "text": "At the start of each of the next 5 game turns, Poison deals 1 damage at a time, once per stack." }, { "label": "Example", "text": "On turn 8, each opponent takes 20 damage immediately, then eight 1-damage ticks per turn for 5 turns." }]
+					"blocks": [{ "text": "Etiglad pukes up all the hard liquor he chugged.", "italic": true }, { "text": "Etiglad immediately deals 20 damage to each opposing Persona. Roll separately for each survivor to stun them for 1–3 turns. Each survivor also gains one Poison stack per game turn, including the current turn." }, { "text": "At the start of each of the next 5 game turns, each Poison stack deals 2 damage in a separate hit." }, { "label": "Example", "text": "On turn 8, each opponent takes 20 damage immediately, then eight 2-damage ticks per turn for 5 turns." }]
 				}
 			]
 		},
@@ -1149,7 +1152,7 @@
 					"label": "Ultimate",
 					"name": "Last Stand: Yasuke",
 					"blocks": [
-						{ "text": "When Seb takes damage that would eliminate him, he enters Last Stand and immediately ends the opponent’s current turn." },
+						{ "text": "When Seb reaches 0 HP, his mark expires and Last Stand triggers. After his final attacks, the active Duo resumes its phase if the match continues." },
 						{ "text": "His current critical-hit chance and all damage he deals are doubled. His critical-hit chance cannot exceed 100%." },
 						{ "text": "Seb performs Double Katana and Samurai Slash one final time before dying." }
 					]

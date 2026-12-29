@@ -99,7 +99,6 @@
 		"tenacity": "Ténacité",
 		"emptyObject": "Emplacement d'Objet vide",
 		"emptyReaction": "Emplacement de Réaction vide",
-		"defaultReaction": { "name": "Toppe", "description": "Dépensez 1 Tweak pour soigner une carte de 20 PV." },
 		"confirm": "Confirmer",
 		"inertExplanation": "Une Persona Inerte ne peut plus utiliser ses capacités. Elle conserve ses PV restants, peut encore subir des dégâts et produit du Tweak jusqu’à son élimination.",
 		"playtestEffect": "Effet actuel en partie test",
@@ -173,7 +172,7 @@
 						],
 						"callout": {
 							"title": "État Inerte",
-							"text": "Une Persona Inerte perd définitivement l’accès à toutes ses capacités. Elle reste sur le terrain, conserve ses PV restants et peut encore subir des dégâts. Elle devient une réserve de PV et continue de produire du Tweak pour le duo jusqu’à son élimination."
+							"text": "Une Persona Inerte ne peut plus utiliser ses capacités tant qu’elle reste inerte. Elle reste sur le terrain, conserve ses PV, peut subir des dégâts et continue de produire du Tweak pour son Duo."
 						}
 					},
 					{
@@ -186,10 +185,10 @@
 					{
 						"title": "Cartes Réaction",
 						"paragraphs": [
-							"Les Réactions sont des effets passifs ou situationnels obtenus pendant la partie. Elles peuvent être utilisées immédiatement après leur pioche ou conservées face cachée dans la banque de Réactions jusqu’à ce que leur condition ou leur effet permette de les déclencher pendant le tour de l’un ou l’autre joueur.",
-							"Chaque joueur possède au maximum 2 emplacements de Réaction."
+							"Au début de chaque tour pair, les deux Duos piochent 1 Réaction chacun. Si un Duo n’a infligé aucun dégât direct à une Persona adverse au tour impair précédent, il en pioche 2 à la place.",
+							"Chaque Duo peut conserver 2 Réactions. Le passif actif de Yan ajoute un troisième emplacement. La pioche s’arrête quand la banque est pleine."
 						],
-						"note": "Une Réaction conservée peut être activée lorsque sa condition ou son effet permet de la déclencher, pendant le tour adverse comme pendant votre propre tour. Une seule Réaction peut être utilisée pendant chaque tour adverse."
+						"note": "Jouez vos Réactions pendant la phase de votre Duo. Les cartes à déclenchement comme Métamorphose s’activent automatiquement, même pendant la phase adverse."
 					}
 				]
 			},
@@ -221,20 +220,20 @@
 						"number": "1",
 						"title": "Actions",
 						"text": "Le joueur actif peut dépenser le Tweak accumulé pour :",
-						"note": "Si les deux Personas du Duo actif sont Inertes ou éliminées, le tour se termine automatiquement après 2 secondes.",
+						"note": "Si les deux Personas du Duo actif sont Inertes ou éliminées, la phase se termine automatiquement après 2 secondes, sauf si le Duo peut jouer Autisme.",
 						"items": ["Activer les capacités de ses Personas.", "Utiliser ses Objets.", "Exécuter les actions permises par les cartes qu’il contrôle."]
 					},
 					{
 						"number": "2",
 						"title": "Récupération du Tweak",
-						"text": "Au début du tour, chaque Persona en vie produit du Tweak pour son Duo.",
-						"note": "À partir du tour 20, chaque Persona en vie du Duo actif subit d’abord 20 dégâts. Ce montant augmente de 10 à chaque tour. Au tour 21, chaque Persona adverse en vie subit donc 30 dégâts."
+						"text": "Le joueur 1 joue, puis le joueur 2. Le numéro du tour augmente au retour du joueur 1. Chaque Persona vivante produit du Tweak au début de la phase de son Duo.",
+						"note": "À partir du tour 20, chaque Persona en vie subit 20 dégâts au début de la phase de son Duo. Ces dégâts augmentent de 10 par tour pour les deux Duos."
 					},
 					{
 						"number": "3",
 						"title": "Pioche des Réactions",
-						"text": "Le joueur pioche normalement 1 carte Réaction à la fin de son tour. Il peut l’utiliser immédiatement ou la placer face cachée dans un emplacement de Réaction disponible.",
-						"note": "Si le joueur n’utilise aucune capacité pendant son tour, il pioche 2 cartes Réaction au lieu d’une."
+						"text": "Au début de chaque tour pair, les deux Duos piochent 1 Réaction chacun. Si un Duo n’a infligé aucun dégât direct à une Persona adverse au tour impair précédent, il en pioche 2 à la place.",
+						"note": "Chaque Duo peut conserver 2 Réactions. Le passif actif de Yan ajoute un troisième emplacement. La pioche s’arrête quand la banque est pleine."
 					}
 				]
 			},
@@ -243,8 +242,8 @@
 				"number": "04",
 				"title": "Utilisation des Réactions",
 				"uses": [
-					{ "label": "Immédiate", "text": "Lorsqu’une Réaction est piochée, le joueur peut choisir de l’activer immédiatement." },
-					{ "label": "Utilisation déclenchée", "text": "Une Réaction conservée dans la banque peut être activée lorsque sa condition ou son effet permet de la déclencher, pendant le tour adverse comme pendant votre propre tour." }
+					{ "label": "Activation", "text": "Jouez vos Réactions pendant la phase de votre Duo. Les cartes à déclenchement comme Métamorphose s’activent automatiquement, même pendant la phase adverse." },
+					{ "label": "Rareté", "text": "Commun 50 % · Rare 25 % · Très rare 15 % · Épique 9 % · Légendaire 1 %. Les cartes d’une même rareté sont équiprobables." }
 				]
 			},
 			"lexicon": {
@@ -257,7 +256,7 @@
 					{ "term": "Persona", "definition": "Personnage jouable disposant de PV, de Tweak et de capacités propres." },
 					{ "term": "Carry", "definition": "Persona principale d’un duo, chargée d’infliger la majorité des dégâts." },
 					{ "term": "Support", "definition": "Persona dont le rôle consiste principalement à renforcer ou assister son partenaire." },
-					{ "term": "Réaction", "definition": "Carte utilisée immédiatement après sa pioche ou lorsque sa condition ou son effet permet de la déclencher pendant le tour de l’un ou l’autre joueur." },
+					{ "term": "Réaction", "definition": "Jouez vos Réactions pendant la phase de votre Duo. Les cartes à déclenchement comme Métamorphose s’activent automatiquement, même pendant la phase adverse." },
 					{ "term": "BO3", "definition": "Format au meilleur des trois manches." },
 					{ "term": "Dé à six faces (D6)", "definition": "Dé numéroté de 1 à 6. Une notation comme « 3 dé 6 » signifie qu’il faut lancer trois dés à six faces et additionner leurs résultats, sauf indication contraire." }
 				]
@@ -312,7 +311,7 @@
 			},
 			"chezParee": {
 				"name": "Chez Parée",
-				"description": "Tant que Chez Parée est dans ton deck d’Objets, tu as 1 % de chances à chaque tour de rendre tous ses PV à l’une de tes deux Personas.",
+				"description": "Tant que Chez Parée est dans ton deck d’Objets, tu as 5 % de chances à chaque tour de rendre tous ses PV à l’une de tes deux Personas.",
 				"badge": "Soin"
 			},
 			"toppe": {
@@ -351,6 +350,10 @@
 			"mush": {
 				"name": "Mush",
 				"description": "Dépense cette carte pour voler 2 Tweak à l’adversaire. S’il en a moins de 2, rends plutôt 40 PV à chacune de tes deux Personas et gagne 2 Tweak."
+			},
+			"autisme": {
+				"name": "Autisme",
+				"description": "Choisis une Persona inerte en vie dans l’un ou l’autre Duo. Elle redevient active et conserve ses PV actuels."
 			},
 			"metamorphose": {
 				"name": "Métamorphose",
@@ -720,7 +723,7 @@
 						{ "label": "Suceur des maths", "text": "Peut être utilisé sans limite de fois. Après la première utilisation, Samuel subit le double des dégâts que ceux infligés à sa cible." },
 						{
 							"label": "Santé !",
-							"text": "Samuel peut relancer la pièce autant de fois qu’il le souhaite, jusqu’à obtenir Face. Chaque Pile inflige 20 dégâts supplémentaires à sa cible. Le premier Face inflige 20 dégâts à Samuel et met fin aux lancers."
+							"text": "Samuel peut utiliser Santé ! une seule fois pendant cet ultime. Après chaque Pile, il peut relancer la pièce. Chaque Pile inflige 20 dégâts supplémentaires à sa cible. Le premier Face inflige 20 dégâts à Samuel et met fin aux lancers."
 						},
 						{ "text": "Sam peut rouler immédiatement son dé 6 pour tenter de revenir à la vie pendant son ultime." }
 					]
@@ -955,7 +958,7 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "3D Eye",
-					"blocks": [{ "text": "Gabriel pioche une Réaction, puis la place dans la défausse sans l’utiliser." }, { "text": "Il gagne un nombre d’Yeux égal à la rareté de la carte : 1 pour Commune, 2 pour Rare, 3 pour Épique et 5 pour Légendaire." }]
+					"blocks": [{ "text": "Gabriel pioche une Réaction, puis la place dans la défausse sans l’utiliser." }, { "text": "Il gagne de 1 à 5 Yeux selon la rareté de la Réaction, de Commune à Légendaire." }]
 				},
 				{
 					"kind": "ultimate",
@@ -1132,7 +1135,7 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "ETIGLAAAAAAAD",
-					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Etiglad inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant reçoit une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, le Poison inflige 1 dégât à la fois, une fois par charge." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 1 dégât par tour pendant 5 tours." }]
+					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Etiglad inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant est étourdi pendant 1 à 3 tours. La durée est tirée au hasard pour chaque Persona séparément. Chaque survivant reçoit aussi une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge de Poison inflige séparément 2 dégâts." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 2 dégâts par tour pendant 5 tours." }]
 				}
 			]
 		},
@@ -1165,7 +1168,7 @@
 					"label": "Ultime",
 					"name": "Last Stand: Yasuke",
 					"blocks": [
-						{ "text": "Lorsque Seb subit des dégâts qui devraient l’éliminer, il entre en Last Stand et met immédiatement fin au tour adverse en cours." },
+						{ "text": "Quand Seb tombe à 0 PV, sa marque disparaît et Last Stand se déclenche. Une fois ses dernières attaques résolues, le Duo actif reprend sa phase si le combat continue." },
 						{ "text": "Ses chances actuelles de CRIT et tous les dégâts qu’il inflige sont doublés. Ses chances de CRIT ne peuvent pas dépasser 100 %." },
 						{ "text": "Seb utilise une dernière fois Double Katana et Samurai Slash avant de mourir." }
 					]

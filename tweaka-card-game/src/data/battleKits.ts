@@ -1,3 +1,5 @@
+import { catalog } from "./catalog";
+
 export type PlayerIndex = 0 | 1;
 export type Combatant = { player: PlayerIndex; personaId: string };
 export type BattleAbility = "ability1" | "ability2" | "ultimate";
@@ -43,6 +45,7 @@ export function createKitState(id: string) {
 		mathUses: 0,
 		mushTurn: 0,
 		mushMathUses: 0,
+	mushCheersUsed: false,
 		revivalTurn: 0,
 		deathReaction: false,
 		cigKingUsed: false,
@@ -66,8 +69,12 @@ export const hasSkill = (card: KitOwner, id: string, kind: SkillSlot) =>
 
 export const eyeCost = (skill: Skill) => skill.id === "gabriel" ? { ability1: 5, ability2: 0, ultimate: 20, passive: 0 }[skill.kind] : 0;
 
-export const eyesByRarity = { common: 1, rare: 2, epic: 3, legendary: 5 } as const;
+export const eyesByRarity = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 } as const;
 
+
+export function cheersSpent(kit: KitState, skill: Skill, turn: number) {
+	return skill.id === "samuel" && skill.kind === "ability2" && kit.mushTurn === turn && kit.mushCheersUsed;
+}
 
 export function attackCritChance(kit: KitState, basePercent = 0) {
 	const chance = basePercent + kit.gymCritPercent + kit.risingCrit;
@@ -88,9 +95,55 @@ export function turnAttackDamage(damage: number, bonusPercent: number) {
 	return bonusPercent ? Math.round((damage * (100 + bonusPercent)) / 100) : damage;
 }
 
-// The Bestiary currently defines one Reaction, so the playtest deck uses copies of Cig.
+export type ReactionCard = (typeof catalog.reactions)[number];
+
+// Pick the tier first. Adding another card does not change that tier's odds.
+export const reactionPools = [
+	{ rarity: 1, weight: 50 },
+	{ rarity: 2, weight: 25 },
+	{ rarity: 3, weight: 15 },
+	{ rarity: 4, weight: 9 },
+	{ rarity: 5, weight: 1 },
+].map((pool) => ({ ...pool, cards: catalog.reactions.filter((card) => card.rarity === pool.rarity) }));
+
+export function rollReaction(): ReactionCard {
+	let ticket = rollInteger(1, 100);
+	for (const { cards, weight } of reactionPools) {
+		if (ticket <= weight) return cards[rollInteger(0, cards.length - 1)];
+		ticket -= weight;
+	}
+	throw new Error("Reaction odds must total 100%");
+}
+
 export function createReactionDeck(capacity = 2) {
-	return { rarity: "common" as keyof typeof eyesByRarity, remaining: 20, discards: 0, slots: Array<boolean>(capacity).fill(false), usedOnTurn: 0 };
+	return { remaining: 20, discards: 0, slots: Array<ReactionCard | null>(capacity).fill(null) };
 }
 
 export type ReactionDeck = ReturnType<typeof createReactionDeck>;
+
+export function drawReactions(deck: ReactionDeck, count: number, store = true) {
+	const slots = [...deck.slots];
+	const cards: ReactionCard[] = [];
+	let { remaining, discards } = deck;
+	for (let i = 0; i < count; i++) {
+		const index = slots.indexOf(null);
+		if (store && index < 0) break;
+		if (!remaining) {
+			remaining = discards;
+			discards = 0;
+		}
+		if (!remaining) break;
+		const card = rollReaction();
+		cards.push(card);
+		remaining--;
+		if (store) slots[index] = card;
+		else discards++;
+	}
+	return { deck: { remaining, discards, slots }, cards };
+}
+
+export function discardReaction(deck: ReactionDeck, slot: number) {
+	const slots = [...deck.slots];
+	slots[slot] = null;
+	return { ...deck, slots, discards: deck.discards + 1 };
+}

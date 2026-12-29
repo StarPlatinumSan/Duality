@@ -167,7 +167,6 @@ export type GameContent = {
 		tenacity: string;
 		emptyObject: string;
 		emptyReaction: string;
-		defaultReaction: { name: string; description: string };
 		confirm: string;
 		inertExplanation: string;
 		playtestEffect: string;

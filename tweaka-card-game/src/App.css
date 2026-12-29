@@ -7523,6 +7523,194 @@ dialog.battle-ultimate-backdrop:not([open]) {
 	background: var(--ultimate-highlight);
 }
 
+.battle-nav-actions .is-reactions {
+	position: relative;
+	overflow: visible;
+}
+
+.battle-nav-actions .is-reactions .reaction-pickups {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	white-space: nowrap;
+	z-index: 8;
+	inset: 0;
+	pointer-events: none;
+}
+
+.reaction-pickups strong {
+	flex: none;
+	color: #fff4be;
+	background: #991233;
+	border: 1px solid #ffdb82;
+	padding: 0.14em 0.48em;
+	box-shadow: 0 0 1.15rem #ff435d, inset 0 0 0.6rem #eb2951;
+	font: 900 clamp(1.15rem, 2vw, 1.65rem)/1.25 Georgia, serif;
+	border-radius: 1.2rem;
+	animation: reaction-draw 1.55s ease-out both;
+}
+
+.reaction-pickups strong + strong {
+	animation-delay: 150ms;
+}
+
+.battle-team-zone.is-player-2 .reaction-pickups {
+	--draw-shift: 1;
+}
+
+@keyframes reaction-draw {
+	0% { opacity: 0; transform: scale(0.55); }
+	15%, 68% { opacity: 1; transform: translateY(calc(var(--draw-shift, -1) * 2.4rem)) scale(1.08); }
+	100% { opacity: 0; transform: translateY(calc(var(--draw-shift, -1) * 4.6rem)); }
+}
+
+.is-battle-active .battle-team-zone .battle-reaction-rack {
+	height: auto;
+	min-height: 0;
+	max-height: min(46svh, 18rem);
+	gap: 0.55rem;
+	padding: 0.7rem;
+	background: linear-gradient(128deg, #440f21, #200611);
+	border: 1px solid #c6805b6b;
+}
+
+.battle-reaction-rack .battle-drawer-title {
+	font-size: clamp(0.6rem, 1vw, 0.82rem);
+	line-height: 1.45;
+	letter-spacing: 0.04em;
+	white-space: normal;
+}
+
+.battle-reaction-rack .battle-drawer-slots {
+	grid-template-columns: repeat(2, minmax(0, 9.5rem));
+	gap: clamp(0.35rem, 1vw, 0.85rem);
+}
+
+.battle-reaction-rack .battle-reaction-slot {
+	display: grid;
+	aspect-ratio: auto;
+	min-width: 0;
+	height: clamp(6rem, 21svh, 11rem);
+	padding: 0;
+	background: #1c040d;
+	border: 1px dashed #e7b48852;
+	font-size: 1rem;
+}
+
+.battle-reaction-rack .battle-reaction-slot.is-filled {
+	background: #210810;
+	color: var(--cream);
+	border: 0;
+	box-shadow: none;
+}
+
+.battle-reaction-rack .battle-reaction-slot.is-filled:is(:hover,:focus-visible) {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+	filter: brightness(1.2);
+}
+
+.reaction-face {
+	--tier: #dac5a4;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	padding: 0.5em 0.22em;
+	background: linear-gradient(150deg, #521328, #210511 68%);
+	border: 1px solid var(--tier);
+	box-shadow: inset 0 0 1.35em color-mix(in srgb, var(--tier) 17%, transparent);
+	color: var(--tier);
+	font-family: inherit;
+	gap: 0.3em;
+	text-align: center;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
+.reaction-face[data-tier="2"] { --tier: #88c8ff; }
+.reaction-face[data-tier="3"] { --tier: #69f0db; }
+.reaction-face[data-tier="4"] { --tier: #dc9aff; }
+.reaction-face[data-tier="5"] { --tier: #ffcf58; }
+
+.reaction-face small {
+	font-size: 0.65em;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.reaction-face svg {
+	height: 43%;
+	min-height: 0;
+	max-width: 85%;
+	flex: 0 1 auto;
+}
+
+.reaction-face strong {
+	color: #fff2e0;
+	font: bold 0.98em/1.05 Georgia, serif;
+	text-transform: none;
+}
+
+.reaction-face em {
+	font-size: 0.68em;
+	font-style: normal;
+}
+
+.reaction-reveal {
+	position: fixed;
+	z-index: 480;
+	top: 50%;
+	left: 50%;
+	width: clamp(8rem, 17vw, 12rem);
+	display: grid;
+	grid-template-rows: auto 1fr;
+	background: #210510;
+	box-shadow: 0 1rem 5rem #130106cc;
+	text-align: center;
+	color: var(--gold);
+	pointer-events: none;
+	font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+	transform: translate(-50%, -50%);
+	animation: reaction-play 1550ms ease-out both;
+}
+
+.reaction-reveal > span:first-child {
+	font-size: 0.53em;
+	letter-spacing: 0.1em;
+	padding: 0.72em 0.3em;
+	text-transform: uppercase;
+}
+
+.reaction-reveal .reaction-face {
+	aspect-ratio: 3 / 4;
+	height: auto;
+}
+
+@keyframes reaction-play {
+	from { opacity: 0; scale: 0.7; rotate: -7deg; }
+	14%, 72% { opacity: 1; scale: 1; rotate: 0deg; }
+	to { opacity: 0; scale: 0.94; translate: 0 -2rem; }
+}
+
+@media (max-width: 680px) {
+	.is-battle-active .battle-team-zone .battle-reaction-rack { padding: 0.36rem; gap: 0.25rem; }
+	.battle-reaction-rack .battle-reaction-slot { height: clamp(5rem, 17svh, 8rem); font-size: 0.87rem; }
+	.battle-reaction-rack .battle-drawer-title { padding: 0.22rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.reaction-pickups strong, .reaction-reveal { animation-duration: 1.5s !important; animation-name: reaction-fade; }
+	.reaction-pickups strong { transform: translateY(calc(var(--draw-shift, -1) * 2.35rem)); }
+	@keyframes reaction-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
