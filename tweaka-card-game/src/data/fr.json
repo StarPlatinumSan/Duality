@@ -226,7 +226,7 @@
 					{
 						"number": "2",
 						"title": "Récupération du Tweak",
-						"text": "Le joueur 1 joue, puis le joueur 2. Le numéro du tour augmente au retour du joueur 1. Chaque Persona vivante produit du Tweak au début de la phase de son Duo.",
+						"text": "Le joueur 1 joue, puis le joueur 2. Le numéro du tour augmente au retour du joueur 1. Les Personas en vie produisent du Tweak au début de la phase de leur Duo. Une Persona étourdie ne peut ni utiliser ses capacités ni générer de Tweak pendant l’étourdissement.",
 						"note": "À partir du tour 20, chaque Persona en vie subit 20 dégâts au début de la phase de son Duo. Ces dégâts augmentent de 10 par tour pour les deux Duos."
 					},
 					{

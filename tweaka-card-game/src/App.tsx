@@ -1095,8 +1095,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				}),
 		) as unknown as BattleTeams;
 		setBattleTeams(teams);
-		const generatedTweak = selectedTeams.map((team) => team.reduce((total, personaId) => total + (Number(content.personas.find((persona) => persona.id === personaId)?.tweak) || 0), 0)) as [number, number];
-		setTweakPools([generatedTweak[0], 0]);
+		setTweakPools([teamProduction(teams[0]), 0]);
 		setActivePlayer(0);
 		setPhaseNumber(1);
 		setOpenPlayerPanel(null);
@@ -1203,9 +1202,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 	const canTarget = (target: Combatant) => (readPersona(target)?.currentHp ?? 0) > 0 && !isHidden(target);
 	const sameCard = (a: Combatant, b: Combatant) => a.player === b.player && a.personaId === b.personaId;
 	const productionFor = (persona: BattlePersona) => {
+		if (persona.currentHp <= 0 || persona.kit.stunTurns > 0) return 0;
 		const base = Number(content.personas.find((entry) => entry.id === persona.id)?.tweak) || 0;
 		return base + Number(hasSkill(persona, "marion", "ability1")) * persona.kit.lureEliminations;
 	};
+	const teamProduction = (team: BattlePersona[]) => team.reduce((total, card) => total + productionFor(card), 0);
 
 	const updatePersona = ({ player, personaId }: Combatant, update: (persona: BattlePersona) => BattlePersona) => {
 		setBattleTeams((current) => {
@@ -1332,7 +1333,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				deathReaction: nextHp === 0 && !current.inert && (hasSkill(persona, "seb", "ultimate") || (hasSkill(persona, "paul", "ultimate") && !current.kit.cigKingUsed) || (hasSkill(persona, "xi", "ultimate") && Boolean(options.grape) && current.kit.credits > 0)),
 			},
 		}));
-		if (passiveOf(persona) === "xi" && !persona.inert && appliedDamage > 0) gainTweak(player, options.source && passiveOf(readPersona(options.source)) === "andrei" ? 2 : 1);
+		if (passiveOf(persona) === "xi" && !persona.inert && persona.kit.stunTurns === 0 && appliedDamage > 0) gainTweak(player, options.source && passiveOf(readPersona(options.source)) === "andrei" ? 2 : 1);
 		if (nextHp === 0) {
 			tryTransformation(target);
 			doubleTooFar();
@@ -1750,6 +1751,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				else showCombatImpact(player, personaId, 0, "miss", label);
 				break;
 			case 3:
+				if (jesus.kit.stunTurns > 0) break;
 				gainTweak(player, 1);
 				showCombatImpact(player, personaId, 1, "tweak", label);
 				break;
@@ -1801,16 +1803,18 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			}
 		}
 		for (const target of livingTeam(player)) {
-			if (readPersona(target)?.inert) continue;
-			if (passiveOf(readPersona(target)) === "jesus") resolveBet(target, turn);
-			if (passiveOf(readPersona(target)) === "xi") updateKit(target, (kit) => ({ ...kit, credits: kit.credits + 10 }));
-			if (passiveOf(readPersona(target)) === "paul") healPersona(target, 15);
-			if (passiveOf(readPersona(target)) === "antoine") {
+			const card = readPersona(target);
+			if (!card || card.inert) continue;
+			const passive = passiveOf(card);
+			if (passive === "jesus") resolveBet(target, turn);
+			if (passive === "xi") updateKit(target, (kit) => ({ ...kit, credits: kit.credits + 10 }));
+			if (passive === "paul") healPersona(target, 15);
+			if (passive === "antoine" && card.kit.stunTurns === 0) {
 				const extra = rollInteger(0, 3);
 				gainTweak(player, extra);
 				updateKit(target, (kit) => ({ ...kit, grindBonus: extra }));
 			}
-			if (passiveOf(readPersona(target)) === "etiglad" && rollChance(0.25)) {
+			if (passive === "etiglad" && rollChance(0.25)) {
 				updateKit(target, (kit) => ({ ...kit, tunnelTurn: turn + 1 }));
 			}
 		}
@@ -2911,7 +2915,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 		const orbs: TweakOrb[] = [];
 
 		liveTeams.current?.[player].forEach((card, personaIndex) => {
-			if (card.currentHp <= 0) return;
 			const personaId = card.id;
 			const production = productionFor(card);
 			const source = document.querySelector<HTMLElement>(`[data-battle-player="${player}"][data-battle-persona="${personaId}"] .battle-persona-tweak`);
@@ -2987,7 +2990,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			dealtDirectDamage.current = [false, false];
 		}
 		runTurnStart(nextPlayer);
-		const generatedTweak = livingTeam(nextPlayer).reduce((total, { personaId }) => total + productionFor(readPersona({ player: nextPlayer, personaId })!), 0);
+		const generatedTweak = teamProduction(liveTeams.current?.[nextPlayer] ?? []);
 		animateTweakGain(nextPlayer);
 		gainTweak(nextPlayer, generatedTweak);
 		tickTurnDamage(nextPlayer);
@@ -3350,6 +3353,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 												const ultimateName = equippedName(battlePersona, "ultimate");
 												const usesFullArt = Boolean(fullArtChoices[persona.id] && fullArtAvailability[persona.id]);
 												const isDefeated = battlePersona.currentHp <= 0;
+												const production = productionFor(battlePersona);
 												const hasTunnel = !isDefeated && battlePersona.kit.tunnelTurn >= phaseNumber;
 												const canAct = !boardLocked && !pendingAction && activePlayer === player && !battlePersona.inert && !isDefeated && battlePersona.kit.stunTurns === 0;
 
@@ -3400,7 +3404,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 														)}
 														{!isDefeated && battlePersona.kit.stunTurns > 0 && <b>{tr("Stunned", "Étourdi")} {battlePersona.kit.stunTurns}</b>}
 														{!isDefeated && persona.id !== "seb" && battlePersona.kit.gymCritPercent > 0 && <b>CRIT +{battlePersona.kit.gymCritPercent}%</b>}
-														{!isDefeated && !battlePersona.inert && passive === "antoine" && activePlayer === player && <b>Grind +{battlePersona.kit.grindBonus}</b>}
+														{!isDefeated && !battlePersona.inert && battlePersona.kit.stunTurns === 0 && passive === "antoine" && activePlayer === player && <b>Grind +{battlePersona.kit.grindBonus}</b>}
 
 														{!isDefeated && battlePersona.kit.attackBonusPercent > 0 && <b>+{battlePersona.kit.attackBonusPercent}%</b>}
 													</>
@@ -3438,8 +3442,8 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 															{!isDefeated && <DamageStatuses card={battlePersona} burnsLabel={content.playtest.burns} />}
 															<span className="battle-persona-name">{personaName}</span>
 														</button>
-														<span className="battle-persona-tweak" aria-label={`${persona.tweak} ${content.ui.tweak}`}>
-															<b>{productionFor(battlePersona)}</b>
+														<span className="battle-persona-tweak" aria-label={`${production} ${content.ui.tweak}`}>
+															<b>{production}</b>
 														</span>
 														<div className="battle-persona-controls">
 															<div className="battle-persona-heading">{personaName}</div>

@@ -223,7 +223,7 @@
 					{
 						"number": "2",
 						"title": "Tweak recovery",
-						"text": "Player 1 acts first, then Player 2. The turn number advances when Player 1 acts again. At the start of each Duo’s phase, each living Persona produces Tweak.",
+						"text": "Player 1 acts first, then Player 2. The turn number advances when Player 1 acts again. Living Personas produce Tweak at the start of their Duo’s phase. Stunned Personas cannot use abilities or generate Tweak while stunned.",
 						"note": "Starting on turn 20, each living Persona takes 20 damage at the start of its Duo’s phase. Damage increases by 10 each numbered turn for both Duos."
 					},
 					{
