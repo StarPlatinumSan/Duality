@@ -755,7 +755,10 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "Voyageur",
-					"blocks": [{ "text": "Oscar part en voyage.", "italic": true }, { "text": "Oscar peut utiliser Voyageur si son allié est vivant et Inerte. Son allié redevient Actif, retrouve son passif et ses capacités et perd son étourdissement. Oscar devient Inerte." }]
+					"blocks": [
+						{ "text": "Oscar part en voyage.", "italic": true },
+						{ "text": "Oscar peut utiliser Voyageur si son allié est vivant et Inerte. Son allié redevient Actif, retrouve son passif et ses capacités et perd son étourdissement. Oscar devient Inerte." }
+					]
 				}
 			]
 		},
@@ -856,7 +859,11 @@
 					"kind": "ability2",
 					"label": "Capacité 2",
 					"name": "Ping",
-					"blocks": [{ "text": "Xi lance 6 dés à 6 faces et inflige une rafale de dégâts équivalente à la somme des six dés." }, { "text": "Xi et son allié encore en vie récupèrent chacun autant de PV que la cible en a perdu." }, { "label": "Dégâts de base", "text": "6 à 36 PV." }]
+					"blocks": [
+						{ "text": "Xi lance 6 dés à 6 faces et inflige une rafale de dégâts équivalente à la somme des six dés." },
+						{ "text": "Xi et son allié encore en vie récupèrent chacun autant de PV que la cible en a perdu." },
+						{ "label": "Dégâts de base", "text": "6 à 36 PV." }
+					]
 				},
 				{
 					"kind": "ultimate",
@@ -910,7 +917,16 @@
 					"name": "Bet",
 					"blocks": [
 						{ "text": "Au début de chaque tour de son Duo, si Jesus a moins de 50 % de ses PV max, il lance 1d6 au casino." },
-						{ "items": ["1 : Jesus meurt immédiatement.", "2 : Jesus inflige de 1 à 35 dégâts à son allié.", "3 : Le Duo gagne 1 Tweak.", "4 : Gambling’s Power inflige 60 dégâts ce tour-ci.", "5 : Jesus et son allié récupèrent chacun 50 PV.", "6 : Jackpot ! Jesus est invincible pendant le prochain tour adverse."] }
+						{
+							"items": [
+								"1 : Jesus meurt immédiatement.",
+								"2 : Jesus inflige de 1 à 35 dégâts à son allié.",
+								"3 : Le Duo gagne 1 Tweak.",
+								"4 : Gambling’s Power inflige 60 dégâts ce tour-ci.",
+								"5 : Jesus et son allié récupèrent chacun 50 PV.",
+								"6 : Jackpot ! Jesus est invincible pendant le prochain tour adverse."
+							]
+						}
 					]
 				},
 				{
@@ -1135,7 +1151,14 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "ETIGLAAAAAAAD",
-					"blocks": [{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true }, { "text": "Etiglad inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant est étourdi pendant 1 à 3 tours. La durée est tirée au hasard pour chaque Persona séparément. Chaque survivant reçoit aussi une charge de Poison par tour de jeu écoulé, tour en cours inclus." }, { "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge de Poison inflige séparément 2 dégâts." }, { "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 2 dégâts par tour pendant 5 tours." }]
+					"blocks": [
+						{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true },
+						{
+							"text": "Etiglad ETIPUKE sur les Personas adverses inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant est étourdi pendant 1 à 3 tours. La durée est tirée au hasard pour chaque Persona séparément. Chaque survivant reçoit aussi une charge de Poison par tour de jeu écoulé, tour en cours inclus."
+						},
+						{ "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge de Poison inflige séparément 2 dégâts." },
+						{ "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 2 dégâts par tour pendant 5 tours." }
+					]
 				}
 			]
 		},
@@ -1234,7 +1257,7 @@
 					"kind": "ultimate",
 					"label": "Ultime",
 					"name": "La main du Diable",
-					"blocks": [{ "text": "Antoine frappe 6 fois. Avant chaque coup, il tire au hasard une Persona encore en vie parmi les deux Duos." }, { "items": ["Adversaire : inflige 50 dégâts.","Antoine ou son allié : restaure 50 PV."] }]
+					"blocks": [{ "text": "Antoine frappe 6 fois. Avant chaque coup, il tire au hasard une Persona encore en vie parmi les deux Duos." }, { "items": ["Adversaire : inflige 50 dégâts.", "Antoine ou son allié : restaure 50 PV."] }]
 				}
 			]
 		}
