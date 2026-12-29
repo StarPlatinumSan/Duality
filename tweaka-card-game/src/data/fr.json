@@ -834,7 +834,7 @@
 					"name": "Négativité",
 					"blocks": [
 						{ "text": "Marion libère toute sa négativité dans un râlage insupportable.", "italic": true },
-						{ "text": "Toutes les cartes adverses sur le terrain subissent des dégâts psychiques équivalents à 10 + 50 % de leurs PV restants." },
+						{ "text": "Chaque Persona adverse subit 30 dégâts psychiques plus 25 % de ses PV restants." },
 						{ "text": "Marion n’est pas affectée." }
 					]
 				}
@@ -1104,14 +1104,14 @@
 				{
 					"kind": "ability1",
 					"label": "Capacité 1",
-					"name": "Charismatique",
-					"blocks": [{ "text": "Chaque utilisation augmente de 20 % supplémentaires les dégâts d’attaque de Charbel et de son allié jusqu’à la fin du tour. Deux utilisations donnent un bonus de 40 %." }]
+					"name": "Charbaise",
+					"blocks": [{ "text": "Charbel choisit un adversaire. Le jeu lance automatiquement 2d6 en secret. L’adversaire subit 10 fois le plus grand résultat en dégâts et Charbel subit 10 fois le plus petit." }]
 				},
 				{
 					"kind": "ability2",
 					"label": "Capacité 2",
-					"name": "Charbaise",
-					"blocks": [{ "text": "Charbel choisit un adversaire. Le jeu lance automatiquement 2d6 en secret. L’adversaire subit 10 fois le plus grand résultat en dégâts et Charbel subit 10 fois le plus petit." }]
+					"name": "Charismatique",
+					"blocks": [{ "text": "Chaque utilisation augmente de 20 % supplémentaires les dégâts d’attaque de Charbel et de son allié jusqu’à la fin du tour. Deux utilisations donnent un bonus de 40 %." }]
 				},
 				{
 					"kind": "ultimate",

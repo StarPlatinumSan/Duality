@@ -1695,6 +1695,7 @@
 
 .battle-card-drawer {
 	position: absolute;
+	z-index: 20;
 	top: calc(100% + 0.35rem);
 	right: 0;
 	left: 0;
@@ -6622,8 +6623,6 @@ dialog.battle-ultimate-backdrop:not([open]) {
 	}
 
 	.battle-card-drawer {
-		position: absolute;
-		z-index: 20;
 		top: calc(100% + 0.2rem);
 		right: 0;
 		left: 0;

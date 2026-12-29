@@ -821,7 +821,7 @@
 					"name": "Negativity",
 					"blocks": [
 						{ "text": "Marion unleashes all her negativity in an unbearable rant.", "italic": true },
-						{ "text": "Every opposing card on the field, takes psychic damage equal to 10 + 50% of its remaining HP." },
+						{ "text": "Each opposing Persona takes 30 psychic damage plus 25% of its remaining HP." },
 						{ "text": "Marion is unaffected." }
 					]
 				}
@@ -1072,14 +1072,14 @@
 				{
 					"kind": "ability1",
 					"label": "Ability 1",
-					"name": "Charismatic",
-					"blocks": [{ "text": "Each use gives Charbel and his ally another 20% attack damage for the rest of the turn. Two uses grant +40%." }]
+					"name": "Charbaise",
+					"blocks": [{ "text": "Charbel chooses an opponent. The game secretly rolls 2d6. The opponent takes 10 times the higher roll in damage and Charbel takes 10 times the lower roll." }]
 				},
 				{
 					"kind": "ability2",
 					"label": "Ability 2",
-					"name": "Charbaise",
-					"blocks": [{ "text": "Charbel chooses an opponent. The game secretly rolls 2d6. The opponent takes 10 times the higher roll in damage and Charbel takes 10 times the lower roll." }]
+					"name": "Charismatic",
+					"blocks": [{ "text": "Each use gives Charbel and his ally another 20% attack damage for the rest of the turn. Two uses grant +40%." }]
 				},
 				{
 					"kind": "ultimate",

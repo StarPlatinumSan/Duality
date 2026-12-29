@@ -2217,11 +2217,6 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 				break;
 			case "charbel":
 				if (first) {
-					if (!commit()) break;
-					for (const ally of livingTeam(source.player)) {
-						updateKit(ally, (kit) => ({ ...kit, attackBonusPercent: kit.attackBonusPercent + 20 }));
-					}
-				} else {
 					pick("opponent", (target) => {
 						if (!commit()) return;
 						const a = rollHiddenD6();
@@ -2229,6 +2224,11 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 						attackTarget(source, target, Math.max(a, b) * 10);
 						damagePersona(source.player, source.personaId, Math.min(a, b) * 10, { bypassImmunity: true });
 					});
+				} else {
+					if (!commit()) break;
+					for (const ally of livingTeam(source.player)) {
+						updateKit(ally, (kit) => ({ ...kit, attackBonusPercent: kit.attackBonusPercent + 20 }));
+					}
 				}
 				break;
 			case "tom":
@@ -2322,7 +2322,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			case "marion":
 				for (const target of livingTeam(opponent)) {
 					const enemy = readPersona(target);
-					if (enemy) damagePersona(target.player, target.personaId, 10 + Math.round(enemy.currentHp / 2), { source, label: title });
+					if (enemy) damagePersona(target.player, target.personaId, 30 + Math.round(enemy.currentHp / 4), { source, label: title });
 				}
 				setInert(source);
 				break;
