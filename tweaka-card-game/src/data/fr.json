@@ -1154,7 +1154,7 @@
 					"blocks": [
 						{ "text": "Etiglad vomit partout l’alcool fort qu’il a englouti.", "italic": true },
 						{
-							"text": "Etiglad ETIPUKE sur les Personas adverses inflige immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant est étourdi pendant 1 à 3 tours. La durée est tirée au hasard pour chaque Persona séparément. Chaque survivant reçoit aussi une charge de Poison par tour de jeu écoulé, tour en cours inclus."
+							"text": "Etiglad ETIPUKE sur les Personas adverses infligeant immédiatement 20 dégâts à chaque Persona adverse. Chaque survivant est étourdi pendant 1 à 3 tours. La durée est tirée au hasard pour chaque Persona séparément. Chaque survivant reçoit aussi une charge de Poison par tour de jeu écoulé, tour en cours inclus."
 						},
 						{ "text": "Au début de chacun des 5 prochains tours de jeu, chaque charge de Poison inflige séparément 2 dégâts." },
 						{ "label": "Exemple", "text": "Au tour 8, chaque adversaire subit 20 dégâts immédiatement, puis 8 fois 2 dégâts par tour pendant 5 tours." }
