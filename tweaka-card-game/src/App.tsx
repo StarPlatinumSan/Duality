@@ -2044,7 +2044,7 @@ function Play({ onMenu, content, language, onLanguageChange, musicMuted, onMusic
 			case "marion":
 				if (first) {
 					pick("any", (target) => {
-						if (commit()) attackTarget(source, target, 10 * 2 ** acting.kit.lureEliminations);
+						if (commit()) attackTarget(source, target, 20 + 20 * acting.kit.lureEliminations);
 					});
 				} else editField(source, false, commit);
 				break;

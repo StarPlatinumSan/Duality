@@ -803,8 +803,8 @@
 					"label": "Ability 1",
 					"name": "Rant",
 					"blocks": [
-						{ "text": "Marion deals 10 damage to a target." },
-						{ "text": "Whenever any card dies on the field, Rant’s damage is permanently doubled: 10, 20, 40, 80, and so on." },
+						{ "text": "Marion deals 20 damage to a target." },
+						{ "text": "Each time a Persona on either Duo dies, Rant permanently gains 20 damage." },
 						{ "text": "Rant always costs 2 Tweak." },
 						{ "text": "Marion initially generates 0 Tweak per turn. Whenever a card dies on the field, her Tweak generation permanently increases by 1." }
 					]
